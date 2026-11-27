@@ -30,3 +30,4 @@ use the editor.
 <!-- LOVABLE:END -->
 
 - Keep the withdrawal minimum in `src/lib/withdrawal.ts` so the wallet and rule tests share one source of truth.
+- Keep task reward amounts in `src/lib/rewards.ts` so task payouts and rule tests share one source of truth.

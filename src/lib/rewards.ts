@@ -1,0 +1,1 @@
+export const DAILY_REWARD = 5;

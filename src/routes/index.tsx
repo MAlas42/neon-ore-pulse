@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { MIN_WITHDRAW } from "@/lib/withdrawal";
+import { DAILY_REWARD } from "@/lib/rewards";
 
 type Tab = "kazim" | "gorevler" | "cuzdan";
 
@@ -28,7 +29,6 @@ const COIN_PER_TH_SEC = 0.00000001;
 const SESSION_MS = 24 * 3600 * 1000;
 const COIN_USD = 12;
 const USD_TRY = 34;
-const DAILY_REWARD = 0.0005;
 const AD_TASK_REWARD = 0.0002;
 const AD_TASKS = 3;
 const KEY = "neonmine-state-v1";
