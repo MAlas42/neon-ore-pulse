@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { MIN_WITHDRAW } from "@/lib/withdrawal";
 import { AD_TASK_REWARD, DAILY_REWARD } from "@/lib/rewards";
+import { BASE_SPEED, BOOST, COIN_PER_TH_SEC, MINING_UNITS, SESSION_MS } from "@/lib/mining";
 
 type Tab = "kazim" | "gorevler" | "cuzdan";
 
@@ -13,9 +14,9 @@ export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
       { title: "NeonMine — Bulut Madenciliği Simülasyonu" },
-      { name: "description", content: "Kazımı başlat, reklam izleyerek hızını artır, görevleri tamamla ve kazancını cüzdanında takip et." },
+      { name: "description", content: "25 adet 24 saatlik kazım birimini çalıştır, reklam izleyerek hızını artır, görevleri tamamla ve kazancını cüzdanında takip et." },
       { property: "og:title", content: "NeonMine — Bulut Madenciliği Simülasyonu" },
-      { property: "og:description", content: "Kazımı başlat, hızını artır, kazancını takip et." },
+      { property: "og:description", content: "25 adet 24 saatlik kazım birimi, hız artırma ve cüzdan takibi." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -23,10 +24,6 @@ export const Route = createFileRoute("/")({
   component: Index,
 });
 
-const BASE_SPEED = 15;
-const BOOST = 5;
-const COIN_PER_TH_SEC = 0.00000001;
-const SESSION_MS = 24 * 3600 * 1000;
 const COIN_USD = 12;
 const USD_TRY = 34;
 const AD_TASKS = 3;
@@ -35,7 +32,7 @@ const KEY = "neonmine-state-v1";
 type State = {
   balance: number; // committed up to `since`
   since: number; // ms timestamp of last commit
-  sessionEnd: number | null;
+  sessions: number[]; // end timestamps of active 24h mining units
   boosts: number;
   lastDaily: string | null;
   adTasksDay: string | null;
@@ -44,24 +41,28 @@ type State = {
 };
 
 const initial: State = {
-  balance: 0, since: 0, sessionEnd: null, boosts: 0,
+  balance: 0, since: 0, sessions: [], boosts: 0,
   lastDaily: null, adTasksDay: null, adTasksDone: 0, withdrawals: [],
 };
 
+type Stored = Partial<State> & { sessionEnd?: number | null };
+
 const today = () => new Date().toISOString().slice(0, 10);
-const speedOf = (s: State) => BASE_SPEED + s.boosts * BOOST;
+const activeCount = (s: State, now: number) => s.sessions.filter((e) => e > now).length;
+const speedOf = (s: State, now: number) => activeCount(s, now) * BASE_SPEED + s.boosts * BOOST;
 
 function liveBalance(s: State, now: number) {
-  if (!s.sessionEnd) return s.balance;
-  const end = Math.min(now, s.sessionEnd);
-  return s.balance + Math.max(0, end - s.since) / 1000 * speedOf(s) * COIN_PER_TH_SEC;
+  const upcoming = s.sessions.filter((e) => e > s.since);
+  if (!upcoming.length) return s.balance;
+  const end = Math.min(now, Math.min(...upcoming));
+  return s.balance + Math.max(0, end - s.since) / 1000 * speedOf(s, s.since) * COIN_PER_TH_SEC;
 }
 
-// Commit earnings so far and stop the session if it ended.
+// Commit earnings so far and drop units whose 24 hours are over.
 function commit(s: State, now: number): State {
   const balance = liveBalance(s, now);
-  if (s.sessionEnd && now >= s.sessionEnd) return { ...s, balance, since: now, sessionEnd: null, boosts: 0 };
-  return { ...s, balance, since: now };
+  const sessions = s.sessions.filter((e) => e > now);
+  return { ...s, balance, since: now, sessions, boosts: sessions.length ? s.boosts : 0 };
 }
 
 function fmtTime(ms: number) {
@@ -70,6 +71,11 @@ function fmtTime(ms: number) {
   const m = String(Math.floor((t % 3600) / 60)).padStart(2, "0");
   const sec = String(t % 60).padStart(2, "0");
   return `${h}:${m}:${sec}`;
+}
+
+function fmtShort(ms: number) {
+  const t = Math.max(0, Math.floor(ms / 1000));
+  return `${Math.floor(t / 3600)}sa ${String(Math.floor((t % 3600) / 60)).padStart(2, "0")}dk`;
 }
 
 function Index() {
@@ -84,7 +90,14 @@ function Index() {
   useEffect(() => {
     try {
       const raw = localStorage.getItem(KEY);
-      if (raw) setState(commit({ ...initial, ...(JSON.parse(raw) as State) }, Date.now()));
+      if (raw) {
+        const { sessionEnd, ...rest } = JSON.parse(raw) as Stored;
+        const t = Date.now();
+        const sessions = Array.isArray(rest.sessions)
+          ? rest.sessions.filter((e) => typeof e === "number")
+          : typeof sessionEnd === "number" && sessionEnd > t ? [sessionEnd] : [];
+        setState(commit({ ...initial, ...rest, sessions }, t));
+      }
     } catch { /* ignore */ }
     setNow(Date.now());
     setLoaded(true);
@@ -100,8 +113,9 @@ function Index() {
   }, []);
 
   useEffect(() => {
-    if (state.sessionEnd && now >= state.sessionEnd) setState((s) => commit(s, Date.now()));
-  }, [now, state.sessionEnd]);
+    if (!state.sessions.length) return;
+    if (now >= Math.min(...state.sessions)) setState((s) => commit(s, Date.now()));
+  }, [now, state.sessions]);
 
   const notify = useCallback((msg: string) => {
     setToast(msg);
@@ -118,14 +132,30 @@ function Index() {
 
   const watchAd = (onDone: () => void) => setAd({ left: 5, onDone });
 
-  const mining = !!state.sessionEnd && now < state.sessionEnd;
+  const active = activeCount(state, now);
+  const mining = active > 0;
   const balance = loaded ? liveBalance(state, now) : 0;
-  const speed = mining ? speedOf(state) : 0;
+  const speed = mining ? speedOf(state, now) : 0;
 
   const startMining = () => {
     const t = Date.now();
-    setState((s) => ({ ...commit(s, t), sessionEnd: t + SESSION_MS }));
-    notify("Kazım başladı! 24 saat boyunca aktif.");
+    const running = activeCount(state, t);
+    if (running >= MINING_UNITS) { notify(`Tüm ${MINING_UNITS} kazım birimi zaten aktif.`); return; }
+    setState((s) => { const c = commit(s, t); return { ...c, sessions: [...c.sessions, t + SESSION_MS] }; });
+    notify(`Kazım birimi başladı! ${running + 1}/${MINING_UNITS} birim aktif.`);
+  };
+
+  const startAll = () => {
+    const t = Date.now();
+    const running = activeCount(state, t);
+    if (running >= MINING_UNITS) { notify(`Tüm ${MINING_UNITS} kazım birimi zaten aktif.`); return; }
+    const add = MINING_UNITS - running;
+    setState((s) => {
+      const c = commit(s, t);
+      const free = Math.max(0, MINING_UNITS - c.sessions.length);
+      return { ...c, sessions: [...c.sessions, ...Array.from({ length: free }, () => t + SESSION_MS)] };
+    });
+    notify(`${add} kazım birimi daha başladı! ${MINING_UNITS}/${MINING_UNITS} birim aktif.`);
   };
 
   const boost = () => {
@@ -152,11 +182,14 @@ function Index() {
           <p className="mt-2 text-sm text-muted-foreground">
             Aktif Hız: <span className="font-semibold text-accent">{speed.toFixed(1)} TH/s</span>
           </p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Aktif Kazım: <span className="font-semibold text-primary">{active}/{MINING_UNITS}</span> birim
+          </p>
         </header>
 
         {tab === "kazim" && (
-          <MiningTab mining={mining} left={state.sessionEnd ? state.sessionEnd - now : 0}
-            boosts={state.boosts} onStart={startMining} onBoost={boost} />
+          <MiningTab state={state} now={now} active={active}
+            onStart={startMining} onStartAll={startAll} onBoost={boost} />
         )}
         {tab === "gorevler" && (
           <TasksTab state={state} watchAd={watchAd} addReward={addReward} notify={notify} />
@@ -209,37 +242,70 @@ function Index() {
   );
 }
 
-function MiningTab({ mining, left, boosts, onStart, onBoost }: {
-  mining: boolean; left: number; boosts: number; onStart: () => void; onBoost: () => void;
+function MiningTab({ state, now, active, onStart, onStartAll, onBoost }: {
+  state: State; now: number; active: number;
+  onStart: () => void; onStartAll: () => void; onBoost: () => void;
 }) {
-  const anim = mining ? "" : "paused";
+  const anim = active ? "" : "paused";
+  const full = active >= MINING_UNITS;
+  const nextEnd = active ? Math.min(...state.sessions.filter((e) => e > now)) : 0;
+
   return (
     <section className="space-y-6">
       <div className="relative mx-auto flex h-64 w-64 items-center justify-center">
         <div className={`absolute inset-0 rounded-full border-2 border-dashed border-primary/60 animate-spin-slow ${anim}`} />
         <div className={`absolute inset-6 rounded-full border-4 border-transparent border-t-accent border-b-accent animate-spin-rev ${anim}`} />
         <div className={`absolute inset-12 rounded-full border border-primary/40 animate-spin-slow ${anim}`} />
-        <div className={`h-24 w-24 rounded-full bg-primary glow-primary ${mining ? "animate-core" : "opacity-40"}`}
+        <div className={`h-24 w-24 rounded-full bg-primary glow-primary ${active ? "animate-core" : "opacity-40"}`}
           style={{ background: "radial-gradient(circle, var(--foreground) 0%, var(--primary) 35%, color-mix(in oklab, var(--primary) 20%, transparent) 75%)" }} />
       </div>
 
-      {mining ? (
-        <div className="rounded-3xl border border-primary/50 bg-card p-5 text-center">
-          <p className="text-xs uppercase tracking-widest text-muted-foreground">Kalan Süre</p>
-          <p className="mt-1 font-mono text-4xl font-bold tabular-nums text-primary">{fmtTime(left)}</p>
-          <p className="mt-1 text-xs text-muted-foreground">Kazım aktif — bakiyeniz her saniye artıyor</p>
+      <div className="rounded-3xl border border-border bg-card p-5">
+        <div className="mb-3 flex items-center justify-between">
+          <h2 className="font-bold text-accent">24 Saatlik Kazım</h2>
+          <span className="font-mono text-xs text-muted-foreground">{active}/{MINING_UNITS} aktif</span>
         </div>
-      ) : (
-        <button onClick={onStart}
-          className="w-full rounded-3xl bg-primary py-5 text-lg font-extrabold tracking-wide text-primary-foreground glow-primary transition-transform active:scale-95">
-          KAZIMI BAŞLAT (24 Saat)
-        </button>
-      )}
+
+        {active > 0 && (
+          <div className="mb-4 rounded-2xl border border-primary/50 bg-primary/5 p-4 text-center">
+            <p className="text-xs uppercase tracking-widest text-muted-foreground">Sonraki Bitiş</p>
+            <p className="mt-1 font-mono text-3xl font-bold tabular-nums text-primary">{fmtTime(nextEnd - now)}</p>
+            <p className="mt-1 text-xs text-muted-foreground">Kazım aktif — bakiyeniz her saniye artıyor</p>
+          </div>
+        )}
+
+        <div className="grid grid-cols-5 gap-2">
+          {Array.from({ length: MINING_UNITS }, (_, i) => {
+            const end = state.sessions[i];
+            const on = !!end && end > now;
+            return (
+              <div key={i} aria-label={`Kazım birimi ${i + 1}: ${on ? "aktif" : "boşta"}`}
+                className={`rounded-xl border p-1.5 text-center ${on ? "border-primary/60 bg-primary/10" : "border-border bg-secondary/40"}`}>
+                <p className="font-mono text-[10px] text-muted-foreground">#{String(i + 1).padStart(2, "0")}</p>
+                <p className={`font-mono text-[10px] font-bold tabular-nums ${on ? "text-primary" : "text-muted-foreground"}`}>
+                  {on ? fmtShort(end - now) : "Boşta"}
+                </p>
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="mt-4 space-y-2">
+          <button onClick={onStart} disabled={full}
+            className="w-full rounded-3xl bg-primary py-5 text-lg font-extrabold tracking-wide text-primary-foreground glow-primary transition-transform active:scale-95 disabled:bg-secondary disabled:text-muted-foreground disabled:shadow-none">
+            {full ? "TÜM BİRİMLER AKTİF" : "KAZIMI BAŞLAT (24 Saat)"}
+          </button>
+          <button onClick={onStartAll} disabled={full}
+            className="w-full rounded-2xl border border-accent bg-accent/10 py-3 font-bold text-accent transition-transform active:scale-95 disabled:border-border disabled:bg-secondary disabled:text-muted-foreground">
+            ⚡ Tümünü Başlat ({MINING_UNITS} Birim)
+          </button>
+        </div>
+      </div>
 
       <div className="rounded-3xl border border-border bg-card p-5">
         <div className="mb-3 flex items-center justify-between">
           <h2 className="font-bold text-accent">⚡ Hız Artır (Boost)</h2>
-          <span className="text-xs text-muted-foreground">Aktif boost: {boosts}</span>
+          <span className="text-xs text-muted-foreground">Aktif boost: {state.boosts}</span>
         </div>
         <p className="mb-4 text-sm text-muted-foreground">Kısa bir reklam izleyerek bu oturum boyunca kazım hızını artır.</p>
         <button onClick={onBoost}

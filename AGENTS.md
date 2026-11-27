@@ -31,3 +31,4 @@ use the editor.
 
 - Keep the withdrawal minimum in `src/lib/withdrawal.ts` so the wallet and rule tests share one source of truth.
 - Keep task reward amounts in `src/lib/rewards.ts` so task payouts and rule tests share one source of truth.
+- Keep the mining unit count and 24-hour session length in `src/lib/mining.ts` so the mining screen and rule tests share one source of truth.
