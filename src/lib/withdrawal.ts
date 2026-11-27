@@ -1,0 +1,1 @@
+export const MIN_WITHDRAW = 50_000;

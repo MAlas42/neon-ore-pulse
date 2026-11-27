@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { MIN_WITHDRAW } from "@/lib/withdrawal";
 
 type Tab = "kazim" | "gorevler" | "cuzdan";
 
@@ -25,7 +26,6 @@ const BASE_SPEED = 15;
 const BOOST = 5;
 const COIN_PER_TH_SEC = 0.00000001;
 const SESSION_MS = 24 * 3600 * 1000;
-const MIN_WITHDRAW = 0.05;
 const COIN_USD = 12;
 const USD_TRY = 34;
 const DAILY_REWARD = 0.0005;
