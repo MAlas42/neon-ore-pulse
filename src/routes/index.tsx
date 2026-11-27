@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { MIN_WITHDRAW } from "@/lib/withdrawal";
+import { supabase } from "@/integrations/supabase/client";
 import { AD_TASK_REWARD, DAILY_REWARD } from "@/lib/rewards";
 import { BASE_SPEED, BOOST, COIN_PER_TH_SEC, MINING_UNITS, SESSION_MS } from "@/lib/mining";
 
@@ -196,7 +197,11 @@ function Index() {
         )}
         {tab === "cuzdan" && (
           <WalletTab balance={balance} withdrawals={state.withdrawals}
-            onWithdraw={(amount, address) => {
+            onWithdraw={async (amount, address) => {
+              const { data: u } = await supabase.auth.getUser();
+              if (!u.user) { notify("Çekim talebi için önce giriş yapın."); window.location.assign("/auth"); return; }
+              const { error } = await supabase.from("withdrawal_requests").insert({ amount, address, user_id: u.user.id });
+              if (error) { notify("Talep gönderilemedi, tekrar deneyin."); return; }
               setState((s) => { const c = commit(s, Date.now()); return { ...c, balance: c.balance - amount, withdrawals: [{ amount, address, date: Date.now() }, ...c.withdrawals] }; });
               notify("Çekim talebiniz alındı. İncelemeye gönderildi.");
             }} notify={notify} />
@@ -369,7 +374,7 @@ function TaskCard({ title, desc, action, disabled, onClick, gold }: {
 }
 
 function WalletTab({ balance, withdrawals, onWithdraw, notify }: {
-  balance: number; withdrawals: State["withdrawals"]; onWithdraw: (a: number, addr: string) => void; notify: (m: string) => void;
+  balance: number; withdrawals: State["withdrawals"]; onWithdraw: (a: number, addr: string) => void | Promise<void>; notify: (m: string) => void;
 }) {
   const [address, setAddress] = useState("");
   const [amount, setAmount] = useState("");

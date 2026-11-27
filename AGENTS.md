@@ -32,3 +32,6 @@ use the editor.
 - Keep the withdrawal minimum in `src/lib/withdrawal.ts` so the wallet and rule tests share one source of truth.
 - Keep task reward amounts in `src/lib/rewards.ts` so task payouts and rule tests share one source of truth.
 - Keep the mining unit count and 24-hour session length in `src/lib/mining.ts` so the mining screen and rule tests share one source of truth.
+
+- Admin access is the `admin` row in public.user_roles (granted to the owner email by the signup trigger); /admin lives under _authenticated and checks the role, RLS enforces it.
+- Withdrawal requests are stored in public.withdrawal_requests so the admin can see and mark them paid; balances stay local.
