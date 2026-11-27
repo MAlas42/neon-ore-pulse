@@ -334,7 +334,6 @@ function WalletTab({ balance, withdrawals, onWithdraw, notify }: {
           <p className="mt-1 font-mono text-xl font-bold text-accent">₺{(usd * USD_TRY).toFixed(3)}</p>
         </div>
       </div>
-      <p className="text-xs text-muted-foreground">Tahmini kur: 1 COIN ≈ ${COIN_USD}, 1 USD ≈ ₺{USD_TRY}</p>
 
       <div className="rounded-3xl border border-border bg-card p-5">
         <div className="flex justify-between text-sm">
