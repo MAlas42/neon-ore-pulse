@@ -3,7 +3,14 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 import { MIN_WITHDRAW } from "@/lib/withdrawal";
 import { supabase } from "@/integrations/supabase/client";
 import { AD_TASK_REWARD, DAILY_REWARD } from "@/lib/rewards";
-import { BASE_SPEED, BOOST, COIN_PER_TH_SEC, MINING_UNITS, SESSION_MS } from "@/lib/mining";
+import { BOOST, MINING_UNITS } from "@/lib/mining";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { changeAccount } from "@/lib/account.functions";
+import { AD_TASKS, type AccountAction } from "@/lib/account-schema";
+import { useAccountAuth } from "@/lib/auth-context";
+import { Button } from "@/components/ui/button";
+import { ActivityReview } from "@/components/activity-review";
 
 type Tab = "kazim" | "gorevler" | "cuzdan";
 
@@ -27,44 +34,13 @@ export const Route = createFileRoute("/")({
 
 const COIN_USD = 12;
 const USD_TRY = 34;
-const AD_TASKS = 3;
-const KEY = "neonmine-state-v1";
-
 type State = {
-  balance: number; // committed up to `since`
-  since: number; // ms timestamp of last commit
-  sessions: number[]; // end timestamps of active 24h mining units
-  boosts: number;
-  lastDaily: string | null;
-  adTasksDay: string | null;
-  adTasksDone: number;
-  withdrawals: { amount: number; address: string; date: number }[];
+  balance: number; since: number; sessions: number[]; boosts: number;
+  lastDaily: string | null; adTasksDay: string | null; adTasksDone: number;
+  withdrawals: { amount: number; address: string; date: number; status: string }[];
 };
-
-const initial: State = {
-  balance: 0, since: 0, sessions: [], boosts: 0,
-  lastDaily: null, adTasksDay: null, adTasksDone: 0, withdrawals: [],
-};
-
-type Stored = Partial<State> & { sessionEnd?: number | null };
-
+const initial: State = { balance: 0, since: 0, sessions: [], boosts: 0, lastDaily: null, adTasksDay: null, adTasksDone: 0, withdrawals: [] };
 const today = () => new Date().toISOString().slice(0, 10);
-const activeCount = (s: State, now: number) => s.sessions.filter((e) => e > now).length;
-const speedOf = (s: State, now: number) => activeCount(s, now) * BASE_SPEED + s.boosts * BOOST;
-
-function liveBalance(s: State, now: number) {
-  const upcoming = s.sessions.filter((e) => e > s.since);
-  if (!upcoming.length) return s.balance;
-  const end = Math.min(now, Math.min(...upcoming));
-  return s.balance + Math.max(0, end - s.since) / 1000 * speedOf(s, s.since) * COIN_PER_TH_SEC;
-}
-
-// Commit earnings so far and drop units whose 24 hours are over.
-function commit(s: State, now: number): State {
-  const balance = liveBalance(s, now);
-  const sessions = s.sessions.filter((e) => e > now);
-  return { ...s, balance, since: now, sessions, boosts: sessions.length ? s.boosts : 0 };
-}
 
 function fmtTime(ms: number) {
   const t = Math.max(0, Math.floor(ms / 1000));
@@ -74,177 +50,113 @@ function fmtTime(ms: number) {
   return `${h}:${m}:${sec}`;
 }
 
-function fmtShort(ms: number) {
-  const t = Math.max(0, Math.floor(ms / 1000));
-  return `${Math.floor(t / 3600)}sa ${String(Math.floor((t % 3600) / 60)).padStart(2, "0")}dk`;
-}
-
 function Index() {
   const { tab = "kazim" } = Route.useSearch();
-  const [state, setState] = useState<State>(initial);
-  const [loaded, setLoaded] = useState(false);
+  const { session, ready } = useAccountAuth();
+  const change = useServerFn(changeAccount);
+  const qc = useQueryClient();
+  const key = ["account", session?.user.id];
+  const q = useQuery({
+    queryKey: key, enabled: !!session,
+    queryFn: () => change({ data: { action: "sync", requestId: crypto.randomUUID() } }),
+    refetchInterval: (query) => query.state.data?.account.active ? 1000 : 5000,
+    refetchOnWindowFocus: true, retry: false,
+  });
+  const [pending, setPending] = useState(false);
   const [now, setNow] = useState(0);
-  const [ad, setAd] = useState<null | { left: number; onDone: () => void }>(null);
+  const [ad, setAd] = useState<null | { left: number; ticket: string; kind: "begin_boost" | "begin_ad"; onDone: () => void }>(null);
   const [toast, setToast] = useState<string | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
+  const actionLock = useRef(false);
   useEffect(() => {
-    try {
-      const raw = localStorage.getItem(KEY);
-      if (raw) {
-        const { sessionEnd, ...rest } = JSON.parse(raw) as Stored;
-        const t = Date.now();
-        const sessions = Array.isArray(rest.sessions)
-          ? rest.sessions.filter((e) => typeof e === "number")
-          : typeof sessionEnd === "number" && sessionEnd > t ? [sessionEnd] : [];
-        setState(commit({ ...initial, ...rest, sessions }, t));
-      }
-    } catch { /* ignore */ }
     setNow(Date.now());
-    setLoaded(true);
-  }, []);
-
-  useEffect(() => {
-    if (loaded) localStorage.setItem(KEY, JSON.stringify(state));
-  }, [state, loaded]);
-
-  useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), 100);
+    const id = setInterval(() => setNow(Date.now()), 250);
     return () => clearInterval(id);
   }, []);
-
-  useEffect(() => {
-    if (!state.sessions.length) return;
-    if (now >= Math.min(...state.sessions)) setState((s) => commit(s, Date.now()));
-  }, [now, state.sessions]);
-
+  useEffect(() => { setAd(null); }, [session?.user.id]);
   const notify = useCallback((msg: string) => {
     setToast(msg);
     if (toastTimer.current) clearTimeout(toastTimer.current);
-    toastTimer.current = setTimeout(() => setToast(null), 3000);
+    toastTimer.current = setTimeout(() => setToast(null), 4000);
   }, []);
-
+  const act = async (input: Omit<AccountAction, "requestId">) => {
+    if (!session) { notify("Devam etmek için giriş yapın."); return null; }
+    if (actionLock.current) return null;
+    actionLock.current = true; setPending(true);
+    await qc.cancelQueries({ queryKey: key });
+    try {
+      const result = await change({ data: { ...input, requestId: crypto.randomUUID() } });
+      qc.setQueryData(key, result);
+      return result.account;
+    } catch (err) { notify(err instanceof Error ? err.message : "İşlem tamamlanamadı."); return null; }
+    finally { actionLock.current = false; setPending(false); void qc.invalidateQueries({ queryKey: key }); }
+  };
+  const watchAd = async (kind: "begin_boost" | "begin_ad") => {
+    const result = await act({ action: kind });
+    if (!result?.ad_id) return;
+    const ticket = result.ad_id;
+    setAd({ left: 5, ticket, kind, onDone: () => {
+      void act({ action: "finish_ad", ticket }).then((done) => {
+        if (done) notify(kind === "begin_boost" ? `Hız artırıldı! +${BOOST} TH/s` : `Görev tamamlandı: +${AD_TASK_REWARD} COIN`);
+      });
+    } });
+  };
   useEffect(() => {
     if (!ad) return;
-    if (ad.left <= 0) { ad.onDone(); setAd(null); return; }
-    const id = setTimeout(() => setAd((a) => (a ? { ...a, left: a.left - 1 } : a)), 1000);
+    if (ad.left <= 0) { setAd(null); ad.onDone(); return; }
+    const id = setTimeout(() => setAd((a) => a ? { ...a, left: a.left - 1 } : null), 1050);
     return () => clearTimeout(id);
   }, [ad]);
-
-  const watchAd = (onDone: () => void) => setAd({ left: 5, onDone });
-
-  const active = activeCount(state, now);
-  const mining = active > 0;
-  const balance = loaded ? liveBalance(state, now) : 0;
-  const speed = mining ? speedOf(state, now) : 0;
-
-  const startMining = () => {
-    const t = Date.now();
-    const running = activeCount(state, t);
-    if (running >= MINING_UNITS) { notify(`Tüm ${MINING_UNITS} kazım birimi zaten aktif.`); return; }
-    setState((s) => { const c = commit(s, t); return { ...c, sessions: [...c.sessions, t + SESSION_MS] }; });
-    notify(`Kazım birimi başladı! ${running + 1}/${MINING_UNITS} birim aktif.`);
-  };
-
-  const startAll = () => {
-    const t = Date.now();
-    const running = activeCount(state, t);
-    if (running >= MINING_UNITS) { notify(`Tüm ${MINING_UNITS} kazım birimi zaten aktif.`); return; }
-    const add = MINING_UNITS - running;
-    setState((s) => {
-      const c = commit(s, t);
-      const free = Math.max(0, MINING_UNITS - c.sessions.length);
-      return { ...c, sessions: [...c.sessions, ...Array.from({ length: free }, () => t + SESSION_MS)] };
-    });
-    notify(`${add} kazım birimi daha başladı! ${MINING_UNITS}/${MINING_UNITS} birim aktif.`);
-  };
-
-  const boost = () => {
-    if (!mining) { notify("Önce kazımı başlatın."); return; }
-    watchAd(() => {
-      setState((s) => ({ ...commit(s, Date.now()), boosts: s.boosts + 1 }));
-      notify(`Hız artırıldı! +${BOOST} TH/s`);
-    });
-  };
-
-  const addReward = (amount: number, patch: Partial<State>, msg: string) => {
-    setState((s) => { const c = commit(s, Date.now()); return { ...c, ...patch, balance: c.balance + amount }; });
-    notify(msg);
-  };
-
-  return (
-    <div className="min-h-screen bg-background text-foreground">
-      <div className="mx-auto max-w-md px-4 pb-28 pt-6">
-        <header className="mb-6 rounded-3xl border border-border bg-card p-5 text-center">
-          <p className="text-xs uppercase tracking-[0.25em] text-muted-foreground">Toplam Bakiye</p>
-          <p className="mt-2 font-mono text-3xl font-bold tabular-nums text-primary text-glow sm:text-4xl">
-            {balance.toFixed(8)} <span className="text-lg text-accent">COIN</span>
-          </p>
-          <p className="mt-2 text-sm text-muted-foreground">
-            Aktif Hız: <span className="font-semibold text-accent">{speed.toFixed(1)} TH/s</span>
-          </p>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Aktif Kazım: <span className="font-semibold text-primary">{active}/{MINING_UNITS}</span> birim
-          </p>
-        </header>
-
-        {tab === "kazim" && (
-          <MiningTab state={state} now={now} active={active}
-            onStart={startMining} onStartAll={startAll} onBoost={boost} />
-        )}
-        {tab === "gorevler" && (
-          <TasksTab state={state} watchAd={watchAd} addReward={addReward} notify={notify} />
-        )}
-        {tab === "cuzdan" && (
-          <WalletTab balance={balance} withdrawals={state.withdrawals}
-            onWithdraw={async (amount, address) => {
-              const { data: u } = await supabase.auth.getUser();
-              if (!u.user) { notify("Çekim talebi için önce giriş yapın."); window.location.assign("/auth"); return; }
-              const { error } = await supabase.from("withdrawal_requests").insert({ amount, address, user_id: u.user.id });
-              if (error) { notify("Talep gönderilemedi, tekrar deneyin."); return; }
-              setState((s) => { const c = commit(s, Date.now()); return { ...c, balance: c.balance - amount, withdrawals: [{ amount, address, date: Date.now() }, ...c.withdrawals] }; });
-              notify("Çekim talebiniz alındı. İncelemeye gönderildi.");
-            }} notify={notify} />
-        )}
+  const account = q.data?.account;
+  const state: State = account ? {
+    balance: account.balance, since: account.since, sessions: account.sessions, boosts: account.boosts,
+    lastDaily: account.last_daily, adTasksDay: account.ad_tasks_day, adTasksDone: account.ad_tasks_done,
+    withdrawals: (q.data?.withdrawals ?? []).map((w) => ({ amount: w.amount, address: w.address, date: new Date(w.created_at).getTime(), status: w.status })),
+  } : initial;
+  const active = account?.active ?? 0;
+  const balance = account?.balance ?? 0;
+  const speed = account?.speed ?? 0;
+  const locked = !account || pending || !!ad;
+  return <div className="min-h-screen bg-background text-foreground">
+    <div className="mx-auto max-w-md px-4 pb-28 pt-6">
+      <div className="mb-4 flex items-center justify-between">
+        <h1 className="font-bold text-primary">NeonMine</h1>
+        {session ? <Button variant="ghost" size="sm" onClick={() => { void supabase.auth.signOut(); }}>Çıkış Yap</Button> : <Button asChild size="sm"><Link to="/auth">Giriş Yap</Link></Button>}
       </div>
-
-      <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card/95 backdrop-blur">
-        <div className="mx-auto grid max-w-md grid-cols-3">
-          {([["kazim", "Kazım", "⛏"], ["gorevler", "Görevler", "✓"], ["cuzdan", "Cüzdan", "◈"]] as const).map(([id, label, icon]) => (
-            <Link key={id} to="/" search={id === "kazim" ? {} : { tab: id }}
-              className={`flex flex-col items-center gap-1 py-3 text-xs font-medium transition-colors ${tab === id ? "text-primary" : "text-muted-foreground"}`}>
-              <span className="text-lg leading-none">{icon}</span>{label}
-            </Link>
-          ))}
-        </div>
-      </nav>
-
-      {ad && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/90 p-6 backdrop-blur" role="dialog" aria-label="Reklam">
-          <div className="w-full max-w-sm rounded-3xl border border-accent bg-card p-6 text-center glow-accent">
-            <p className="text-xs uppercase tracking-widest text-muted-foreground">Sponsorlu</p>
-            <div className="my-5 flex h-40 items-center justify-center rounded-2xl bg-secondary">
-              <div>
-                <p className="text-2xl font-bold text-accent">CryptoMax Pro</p>
-                <p className="mt-1 text-sm text-muted-foreground">Geleceğin borsası. Şimdi keşfet!</p>
-              </div>
-            </div>
-            <p className="text-sm text-muted-foreground">Reklam bitimine</p>
-            <p className="font-mono text-4xl font-bold text-primary">{ad.left}</p>
-            <div className="mt-4 h-2 overflow-hidden rounded-full bg-secondary">
-              <div className="h-full bg-primary transition-all duration-1000" style={{ width: `${((5 - ad.left) / 5) * 100}%` }} />
-            </div>
-          </div>
-        </div>
-      )}
-
-      {toast && (
-        <div className="fixed inset-x-4 top-4 z-[60] mx-auto max-w-md rounded-2xl border border-primary bg-card px-4 py-3 text-center text-sm font-medium text-primary glow-primary" role="status">
-          {toast}
-        </div>
-      )}
+      <header className="mb-6 rounded-3xl border border-border bg-card p-5 text-center">
+        <p className="text-xs uppercase tracking-[0.25em] text-muted-foreground">Toplam Bakiye</p>
+        <p aria-label="COIN bakiyesi" className="mt-2 break-words font-mono text-3xl font-bold tabular-nums text-primary text-glow sm:text-4xl">{balance.toFixed(8)} <span className="text-lg text-accent">COIN</span></p>
+        <p className="mt-2 text-sm text-muted-foreground">Aktif Hız: <span className="font-semibold text-accent">{speed.toFixed(1)} TH/s</span></p>
+        <p className="mt-1 text-xs text-muted-foreground">Aktif Kazım: <span className="font-semibold text-primary">{active}/{MINING_UNITS}</span> birim</p>
+      </header>
+      {!ready || (session && q.isLoading) ? <p role="status" className="mb-4 text-sm text-muted-foreground">Hesabınız yükleniyor…</p> : !session ? <p className="mb-4 text-sm text-accent">Kazıma devam etmek için giriş yapın.</p> : null}
+      {q.error && <div role="alert" className="mb-4 text-sm text-destructive">Hesabınız yüklenemedi. <Button variant="link" onClick={() => { void q.refetch(); }}>Tekrar Dene</Button></div>}
+      <fieldset disabled={locked} className="min-w-0 space-y-4">
+        {tab === "kazim" && <MiningTab state={state} now={now} active={active}
+          onStart={() => { void act({ action: "start" }); }} onStartAll={() => { void act({ action: "start_all" }); }} onBoost={() => { void watchAd("begin_boost"); }} />}
+        {tab === "gorevler" && <TasksTab state={state} watchAd={() => { void watchAd("begin_ad"); }}
+          claimDaily={() => { void act({ action: "daily" }).then((done) => { if (done) notify(`Günlük ödül alındı: +${DAILY_REWARD} COIN`); }); }} notify={notify} />}
+        {tab === "cuzdan" && <WalletTab balance={balance} withdrawals={state.withdrawals} onWithdraw={async (amount, address) => {
+          const result = await act({ action: "withdraw", amount, address });
+          if (result) notify("Çekim talebiniz alındı. İncelemeye gönderildi.");
+        }} notify={notify} />}
+      </fieldset>
+      {tab === "gorevler" && session && account && <div className="mt-6"><ActivityReview reviews={q.data?.reviews ?? []} /></div>}
     </div>
-  );
+    <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card/95 backdrop-blur">
+      <div className="mx-auto grid max-w-md grid-cols-3">
+        {([["kazim", "Kazım", "⛏"], ["gorevler", "Görevler", "✓"], ["cuzdan", "Cüzdan", "◈"]] as const).map(([id, label, icon]) => <Link key={id} to="/" search={id === "kazim" ? {} : { tab: id }} className={`flex flex-col items-center gap-1 py-3 text-xs font-medium transition-colors ${tab === id ? "text-primary" : "text-muted-foreground"}`}><span className="text-lg leading-none">{icon}</span>{label}</Link>)}
+      </div>
+    </nav>
+    {ad && <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/90 p-6 backdrop-blur" role="dialog" aria-label="Reklam">
+      <div className="w-full max-w-sm rounded-3xl border border-accent bg-card p-6 text-center glow-accent">
+        <p className="text-xs uppercase tracking-widest text-muted-foreground">Sponsorlu</p>
+        <div className="my-5 flex h-40 items-center justify-center rounded-2xl bg-secondary"><div><p className="text-2xl font-bold text-accent">CryptoMax Pro</p><p className="mt-1 text-sm text-muted-foreground">Geleceğin borsası. Şimdi keşfet!</p></div></div>
+        <p className="text-sm text-muted-foreground">Reklam bitimine</p><p className="font-mono text-4xl font-bold text-primary">{ad.left}</p>
+      </div>
+    </div>}
+    {toast && <div className="fixed inset-x-4 top-4 z-[60] mx-auto max-w-md rounded-2xl border border-primary bg-card px-4 py-3 text-center text-sm font-medium text-primary glow-primary" role="status">{toast}</div>}
+  </div>;
 }
 
 function MiningTab({ state, now, active, onStart, onStartAll, onBoost }: {
@@ -279,31 +191,15 @@ function MiningTab({ state, now, active, onStart, onStartAll, onBoost }: {
           </div>
         )}
 
-        <div className="grid grid-cols-5 gap-2">
-          {Array.from({ length: MINING_UNITS }, (_, i) => {
-            const end = state.sessions[i];
-            const on = !!end && end > now;
-            return (
-              <div key={i} aria-label={`Kazım birimi ${i + 1}: ${on ? "aktif" : "boşta"}`}
-                className={`rounded-xl border p-1.5 text-center ${on ? "border-primary/60 bg-primary/10" : "border-border bg-secondary/40"}`}>
-                <p className="font-mono text-[10px] text-muted-foreground">#{String(i + 1).padStart(2, "0")}</p>
-                <p className={`font-mono text-[10px] font-bold tabular-nums ${on ? "text-primary" : "text-muted-foreground"}`}>
-                  {on ? fmtShort(end - now) : "Boşta"}
-                </p>
-              </div>
-            );
-          })}
-        </div>
-
         <div className="mt-4 space-y-2">
-          <button onClick={onStart} disabled={full}
-            className="w-full rounded-3xl bg-primary py-5 text-lg font-extrabold tracking-wide text-primary-foreground glow-primary transition-transform active:scale-95 disabled:bg-secondary disabled:text-muted-foreground disabled:shadow-none">
+          <Button onClick={onStart} disabled={full}
+            className="h-auto w-full whitespace-normal rounded-3xl bg-primary py-5 text-lg font-extrabold tracking-wide text-primary-foreground glow-primary transition-transform active:scale-95 disabled:bg-secondary disabled:text-muted-foreground disabled:shadow-none">
             {full ? "TÜM BİRİMLER AKTİF" : "KAZIMI BAŞLAT (24 Saat)"}
-          </button>
-          <button onClick={onStartAll} disabled={full}
-            className="w-full rounded-2xl border border-accent bg-accent/10 py-3 font-bold text-accent transition-transform active:scale-95 disabled:border-border disabled:bg-secondary disabled:text-muted-foreground">
+          </Button>
+          <Button onClick={onStartAll} disabled={full}
+            className="h-auto w-full whitespace-normal rounded-2xl border border-accent bg-accent/10 py-3 font-bold text-accent transition-transform active:scale-95 disabled:border-border disabled:bg-secondary disabled:text-muted-foreground">
             ⚡ Tümünü Başlat ({MINING_UNITS} Birim)
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -313,18 +209,18 @@ function MiningTab({ state, now, active, onStart, onStartAll, onBoost }: {
           <span className="text-xs text-muted-foreground">Aktif boost: {state.boosts}</span>
         </div>
         <p className="mb-4 text-sm text-muted-foreground">Kısa bir reklam izleyerek bu oturum boyunca kazım hızını artır.</p>
-        <button onClick={onBoost}
-          className="w-full rounded-2xl border border-accent bg-accent/10 py-3 font-bold text-accent transition-transform active:scale-95">
+        <Button onClick={onBoost}
+          className="h-auto w-full whitespace-normal rounded-2xl border border-accent bg-accent/10 py-3 font-bold text-accent transition-transform active:scale-95">
           ▶ Reklam İzle (+5 TH/s Hız Kazan)
-        </button>
+        </Button>
       </div>
     </section>
   );
 }
 
-function TasksTab({ state, watchAd, addReward, notify }: {
-  state: State; watchAd: (f: () => void) => void;
-  addReward: (a: number, p: Partial<State>, m: string) => void; notify: (m: string) => void;
+function TasksTab({ state, watchAd, claimDaily, notify }: {
+  state: State; watchAd: () => void;
+  claimDaily: () => void; notify: (m: string) => void;
 }) {
   const d = today();
   const dailyDone = state.lastDaily === d;
@@ -336,7 +232,7 @@ function TasksTab({ state, watchAd, addReward, notify }: {
       <h2 className="text-lg font-bold">Görevler</h2>
       <TaskCard title="Günlük Giriş Ödülü" desc={`Her gün giriş yap, +${DAILY_REWARD} COIN kazan.`}
         action={dailyDone ? "Alındı ✓" : "Ödülü Al"} disabled={dailyDone}
-        onClick={() => addReward(DAILY_REWARD, { lastDaily: d }, `Günlük ödül alındı: +${DAILY_REWARD} COIN`)} />
+        onClick={claimDaily} />
 
       <div className="rounded-3xl border border-border bg-card p-5">
         <h3 className="font-bold">Arkadaşını Davet Et</h3>
@@ -344,14 +240,14 @@ function TasksTab({ state, watchAd, addReward, notify }: {
         <div className="mt-3 grid grid-cols-[minmax(0,1fr)_auto] gap-2">
           <input readOnly value={invite} aria-label="Davet linki"
             className="min-w-0 rounded-xl border border-input bg-secondary px-3 py-2 font-mono text-xs" />
-          <button onClick={() => { void navigator.clipboard?.writeText(invite); notify("Davet linki kopyalandı!"); }}
-            className="shrink-0 rounded-xl bg-primary px-4 text-sm font-bold text-primary-foreground">Kopyala</button>
+          <Button onClick={() => { void navigator.clipboard?.writeText(invite); notify("Davet linki kopyalandı!"); }}
+            className="shrink-0 rounded-xl bg-primary px-4 text-sm font-bold text-primary-foreground">Kopyala</Button>
         </div>
       </div>
 
       <TaskCard title={`Ekstra Reklam İzle (${adsDone}/${AD_TASKS})`} desc={`Her reklam için +${AD_TASK_REWARD} COIN. Günlük ${AD_TASKS} hak.`}
         action={adsDone >= AD_TASKS ? "Tamamlandı ✓" : "▶ İzle"} disabled={adsDone >= AD_TASKS} gold
-        onClick={() => watchAd(() => addReward(AD_TASK_REWARD, { adTasksDay: d, adTasksDone: adsDone + 1 }, `Görev tamamlandı: +${AD_TASK_REWARD} COIN`))} />
+        onClick={watchAd} />
     </section>
   );
 }
@@ -365,10 +261,10 @@ function TaskCard({ title, desc, action, disabled, onClick, gold }: {
         <h3 className="font-bold">{title}</h3>
         <p className="mt-1 text-sm text-muted-foreground">{desc}</p>
       </div>
-      <button onClick={onClick} disabled={disabled}
+      <Button onClick={onClick} disabled={disabled}
         className={`shrink-0 rounded-xl px-4 py-2 text-sm font-bold disabled:bg-secondary disabled:text-muted-foreground ${gold ? "bg-accent text-accent-foreground" : "bg-primary text-primary-foreground"}`}>
         {action}
-      </button>
+      </Button>
     </div>
   );
 }
@@ -426,10 +322,10 @@ function WalletTab({ balance, withdrawals, onWithdraw, notify }: {
           <input value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" placeholder={String(MIN_WITHDRAW)}
             className="mt-1 w-full rounded-xl border border-input bg-secondary px-3 py-2 font-mono text-sm outline-hidden focus:border-primary" />
         </label>
-        <button type="submit" disabled={balance < MIN_WITHDRAW}
-          className="w-full rounded-2xl bg-primary py-3 font-bold text-primary-foreground disabled:bg-secondary disabled:text-muted-foreground">
+        <Button type="submit" disabled={balance < MIN_WITHDRAW}
+          className="h-auto w-full whitespace-normal rounded-2xl bg-primary py-3 font-bold text-primary-foreground disabled:bg-secondary disabled:text-muted-foreground">
           Çekim Talebi Oluştur
-        </button>
+        </Button>
       </form>
 
       {withdrawals.length > 0 && (
@@ -437,7 +333,7 @@ function WalletTab({ balance, withdrawals, onWithdraw, notify }: {
           <h3 className="mb-2 font-bold">Talepler</h3>
           {withdrawals.map((w) => (
             <div key={w.date} className="flex justify-between border-t border-border py-2 text-sm">
-              <span className="font-mono">{w.amount} COIN</span><span className="text-accent">Beklemede</span>
+              <span className="font-mono">{w.amount} COIN</span><span className="text-accent">{w.status === "paid" ? "Ödendi" : "Beklemede"}</span>
             </div>
           ))}
         </div>

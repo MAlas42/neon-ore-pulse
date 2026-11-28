@@ -1,6 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { useServerFn } from "@tanstack/react-start";
+import { getAdminData, payWithdrawal } from "@/lib/account.functions";
+import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/_authenticated/admin")({
   head: () => ({
@@ -17,27 +19,14 @@ export const Route = createFileRoute("/_authenticated/admin")({
   component: AdminPage,
 });
 
-async function loadAdmin() {
-  const { data: u } = await supabase.auth.getUser();
-  if (!u.user) return { isAdmin: false as const };
-  const { data: role } = await supabase.from("user_roles").select("role").eq("user_id", u.user.id).eq("role", "admin").maybeSingle();
-  if (!role) return { isAdmin: false as const };
-  const [profiles, requests] = await Promise.all([
-    supabase.from("profiles").select("id,email,display_name,created_at").order("created_at", { ascending: false }),
-    supabase.from("withdrawal_requests").select("*").order("created_at", { ascending: false }),
-  ]);
-  if (profiles.error) throw profiles.error;
-  if (requests.error) throw requests.error;
-  return { isAdmin: true as const, profiles: profiles.data, requests: requests.data };
-}
-
 function AdminPage() {
   const qc = useQueryClient();
-  const q = useQuery({ queryKey: ["admin"], queryFn: loadAdmin });
+  const load = useServerFn(getAdminData);
+  const pay = useServerFn(payWithdrawal);
+  const q = useQuery({ queryKey: ["admin"], queryFn: () => load(), retry: false });
   const markPaid = useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase.from("withdrawal_requests").update({ status: "paid", paid_at: new Date().toISOString() }).eq("id", id);
-      if (error) throw error;
+      return pay({ data: { id } });
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["admin"] }),
   });
@@ -53,6 +42,7 @@ function AdminPage() {
 
   return (
     <Shell>
+      {markPaid.error && <p role="alert" className="text-sm text-destructive">{markPaid.error.message}</p>}
       <section className="rounded-3xl border border-border bg-card p-5">
         <h2 className="mb-3 font-bold">Bekleyen Çekim Talepleri ({pending.length})</h2>
         {pending.length === 0 && <p className="text-sm text-muted-foreground">Bekleyen talep yok.</p>}
@@ -64,8 +54,8 @@ function AdminPage() {
               <p className="truncate font-mono text-xs text-muted-foreground">{r.address}</p>
               <p className="text-xs text-muted-foreground">{new Date(r.created_at).toLocaleString("tr-TR")}</p>
             </div>
-            <button type="button" disabled={markPaid.isPending} onClick={() => markPaid.mutate(r.id)}
-              className="shrink-0 rounded-xl bg-primary px-3 py-2 font-bold text-primary-foreground disabled:opacity-60">Ödendi</button>
+            <Button type="button" disabled={markPaid.isPending} onClick={() => markPaid.mutate(r.id)}
+              className="shrink-0 rounded-xl bg-primary px-3 py-2 font-bold text-primary-foreground disabled:opacity-60">Ödendi</Button>
           </div>
         ))}
       </section>

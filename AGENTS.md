@@ -34,4 +34,7 @@ use the editor.
 - Keep the mining unit count and 24-hour session length in `src/lib/mining.ts` so the mining screen and rule tests share one source of truth.
 
 - Admin access is the `admin` row in public.user_roles (granted to the owner email by the signup trigger); /admin lives under _authenticated and checks the role, RLS enforces it.
-- Withdrawal requests are stored in public.withdrawal_requests so the admin can see and mark them paid; balances stay local.
+- Account state is authoritative in public.mining_accounts; the service-only atomic mining_account_action RPC receives rule constants from the shared libraries, so browser state cannot mint rewards and concurrent devices cannot double-claim.
+- Withdrawals are debited and inserted atomically by mining_account_action; authenticated clients cannot insert or update requests directly, and the owner-role-gated mark_withdrawal_paid RPC controls payment status.
+- Private account queries are keyed by authenticated user ID and cleared on identity changes; poll server snapshots without computing authoritative earnings in the browser to synchronize devices.
+- AI reviews run in authenticated server functions against persisted activity; results are advisory, rate-limited per account, and never change rewards or grant privileges.

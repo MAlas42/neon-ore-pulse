@@ -14,6 +14,132 @@ export type Database = {
   }
   public: {
     Tables: {
+      activity_reviews: {
+        Row: {
+          created_at: string
+          id: string
+          note: string
+          result: Json | null
+          review_bucket: number
+          status: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          note?: string
+          result?: Json | null
+          review_bucket: number
+          status?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          note?: string
+          result?: Json | null
+          review_bucket?: number
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "activity_reviews_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mining_accounts: {
+        Row: {
+          ad_id: string | null
+          ad_kind: string | null
+          ad_ready: number | null
+          ad_tasks_day: string | null
+          ad_tasks_done: number
+          balance: number
+          boosts: number
+          last_daily: string | null
+          sessions: number[]
+          since: number
+          user_id: string
+        }
+        Insert: {
+          ad_id?: string | null
+          ad_kind?: string | null
+          ad_ready?: number | null
+          ad_tasks_day?: string | null
+          ad_tasks_done?: number
+          balance?: number
+          boosts?: number
+          last_daily?: string | null
+          sessions?: number[]
+          since?: number
+          user_id: string
+        }
+        Update: {
+          ad_id?: string | null
+          ad_kind?: string | null
+          ad_ready?: number | null
+          ad_tasks_day?: string | null
+          ad_tasks_done?: number
+          balance?: number
+          boosts?: number
+          last_daily?: string | null
+          sessions?: number[]
+          since?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mining_accounts_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mining_activity: {
+        Row: {
+          action: string
+          after_state: Json
+          before_state: Json
+          created_at: string
+          id: string
+          request_id: string
+          user_id: string
+        }
+        Insert: {
+          action: string
+          after_state: Json
+          before_state: Json
+          created_at?: string
+          id?: string
+          request_id: string
+          user_id: string
+        }
+        Update: {
+          action?: string
+          after_state?: Json
+          before_state?: Json
+          created_at?: string
+          id?: string
+          request_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mining_activity_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           created_at: string
@@ -94,6 +220,27 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
+      }
+      mark_withdrawal_paid: { Args: { p_id: string }; Returns: undefined }
+      mining_account_action: {
+        Args: {
+          p_action: string
+          p_ad_limit: number
+          p_ad_reward: number
+          p_address?: string
+          p_amount?: number
+          p_base: number
+          p_boost: number
+          p_daily: number
+          p_min_withdraw: number
+          p_rate: number
+          p_request: string
+          p_session_ms: number
+          p_ticket?: string
+          p_units: number
+          p_user: string
+        }
+        Returns: Json
       }
     }
     Enums: {
