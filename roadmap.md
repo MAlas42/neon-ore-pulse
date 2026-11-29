@@ -5,3 +5,7 @@
 - [ ] Verify cross-device synchronization of boosts and daily task status (outside the current balance/speed test request).
 - [ ] Test owner-only admin access and marking withdrawals paid.
 - [x] Test server-controlled balance/speed calculations and browser-storage tampering for the current request.
+- [ ] Install Monetag zone 12372271 and replace the simulated ad with rewarded interstitials.
+- [ ] Verify no ad reward on SDK failure or cancellation and retain server-owned account state.
+- [ ] Translate all screens into English with an EN / TR language control.
+- [ ] Verify the new ad and language flows on mobile before publishing.

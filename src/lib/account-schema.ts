@@ -9,7 +9,7 @@ export const accountSchema = z.object({
 });
 export type Account = z.infer<typeof accountSchema>;
 export const accountActionSchema = z.object({
-  action: z.enum(["sync", "start", "start_all", "daily", "begin_boost", "begin_ad", "finish_ad", "withdraw"]),
+  action: z.enum(["sync", "start", "start_all", "daily", "begin_boost", "begin_ad", "finish_ad", "cancel_ad", "withdraw"]),
   requestId: z.uuid(),
   amount: z.number().finite().nonnegative().optional(),
   address: z.string().max(300).optional(), ticket: z.uuid().optional(),
