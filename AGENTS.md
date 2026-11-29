@@ -38,3 +38,4 @@ use the editor.
 - Withdrawals are debited and inserted atomically by mining_account_action; authenticated clients cannot insert or update requests directly, and the owner-role-gated mark_withdrawal_paid RPC controls payment status.
 - Private account queries are keyed by authenticated user ID and cleared on identity changes; poll server snapshots without computing authoritative earnings in the browser to synchronize devices.
 - AI reviews run in authenticated server functions against persisted activity; results are advisory, rate-limited per account, and never change rewards or grant privileges.
+- Account security regression tests mock only the server-function transport and database client, keeping the real input validator and handler under test; validate actual settlement and database write blocking separately in a signed-in browser.
