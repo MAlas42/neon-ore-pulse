@@ -88,4 +88,10 @@ describe("Server-controlled account boundary", () => {
     harness.rpc.mockResolvedValue({ data: null, error: { message: "denied" } });
     await expect(changeAccount({ data: { action: "sync", requestId } })).rejects.toThrow();
   });
+
+  it("refuses browser-submitted ad completion so only the verified postback can reward", async () => {
+    const input = { action: "finish_ad", requestId, ticket: requestId };
+    await expect(async () => changeAccount({ data: input })).rejects.toThrow();
+    expect(harness.rpc).not.toHaveBeenCalled();
+  });
 });
