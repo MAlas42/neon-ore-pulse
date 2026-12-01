@@ -106,7 +106,7 @@ function Index() {
         const latest = await change({ data: { action: "sync", requestId: crypto.randomUUID() } });
         qc.setQueryData(key, latest);
         const done = kind === "begin_boost" ? latest.account.boosts > (before?.boosts ?? 0) : latest.account.ad_tasks_done > (before?.ad_tasks_done ?? 0);
-        if (done) { notify(kind === "begin_boost" ? t(`Speed boosted! +${BOOST} TH/s`, `Hız artırıldı! +${BOOST} TH/s`) : t(`Task complete: +${AD_TASK_REWARD} COIN`, `Görev tamamlandı: +${AD_TASK_REWARD} COIN`)); return; }
+        if (done) { notify(kind === "begin_boost" ? t("Speed boosted! +{v0} TH/s", "Hız artırıldı! +{v0} TH/s", { v0: BOOST }) : t("Task complete: +{v0} COIN", "Görev tamamlandı: +{v0} COIN", { v0: AD_TASK_REWARD })); return; }
         await new Promise((resolve) => setTimeout(resolve, 1500));
       }
       notify(t("Ad confirmation is pending. Your reward will appear once it is verified.", "Reklam onayı bekleniyor. Doğrulanınca ödülünüz görünecek."));
@@ -144,7 +144,7 @@ function Index() {
         {tab === "kazim" && <MiningTab state={state} now={now} active={active}
           onStart={() => { void act({ action: "start" }); }} onStartAll={() => { void act({ action: "start_all" }); }} onBoost={() => { void watchAd("begin_boost"); }} />}
         {tab === "gorevler" && <TasksTab state={state} watchAd={() => { void watchAd("begin_ad"); }}
-          claimDaily={() => { void act({ action: "daily" }).then((done) => { if (done) notify(t(`Daily reward claimed: +${DAILY_REWARD} COIN`, `Günlük ödül alındı: +${DAILY_REWARD} COIN`)); }); }} notify={notify} />}
+          claimDaily={() => { void act({ action: "daily" }).then((done) => { if (done) notify(t("Daily reward claimed: +{v0} COIN", "Günlük ödül alındı: +{v0} COIN", { v0: DAILY_REWARD })); }); }} notify={notify} />}
         {tab === "cuzdan" && <WalletTab balance={balance} withdrawals={state.withdrawals} onWithdraw={async (amount, address) => {
           const result = await act({ action: "withdraw", amount, address });
           if (result) notify(t("Withdrawal request received and sent for review.", "Çekim talebiniz alındı. İncelemeye gönderildi."));
@@ -201,7 +201,7 @@ function MiningTab({ state, now, active, onStart, onStartAll, onBoost }: {
           </Button>
           <Button onClick={onStartAll} disabled={full}
             className="h-auto w-full whitespace-normal rounded-2xl border border-accent bg-accent/10 py-3 font-bold text-accent transition-transform active:scale-95 disabled:border-border disabled:bg-secondary disabled:text-muted-foreground">
-            ⚡ {t(`Start All (${MINING_UNITS} Units)`, `Tümünü Başlat (${MINING_UNITS} Birim)`)}
+            ⚡ {t("Start All ({v0} Units)", "Tümünü Başlat ({v0} Birim)", { v0: MINING_UNITS })}
           </Button>
         </div>
       </div>
@@ -214,7 +214,7 @@ function MiningTab({ state, now, active, onStart, onStartAll, onBoost }: {
         <p className="mb-4 text-sm text-muted-foreground">{t("Watch a short ad to boost your mining speed for this session.", "Kısa bir reklam izleyerek bu oturum boyunca kazım hızını artır.")}</p>
         <Button onClick={onBoost}
           className="h-auto w-full whitespace-normal rounded-2xl border border-accent bg-accent/10 py-3 font-bold text-accent transition-transform active:scale-95">
-          ▶ {t(`Watch Ad (+${BOOST} TH/s Speed)`, `Reklam İzle (+${BOOST} TH/s Hız Kazan)`)}
+          ▶ {t("Watch Ad (+{v0} TH/s Speed)", "Reklam İzle (+{v0} TH/s Hız Kazan)", { v0: BOOST })}
         </Button>
       </div>
     </section>
@@ -234,7 +234,7 @@ function TasksTab({ state, watchAd, claimDaily, notify }: {
   return (
     <section className="space-y-4">
       <h2 className="text-lg font-bold">{t("Tasks", "Görevler")}</h2>
-      <TaskCard title={t("Daily Login Reward", "Günlük Giriş Ödülü")} desc={t(`Sign in every day to earn +${DAILY_REWARD} COIN.`, `Her gün giriş yap, +${DAILY_REWARD} COIN kazan.`)}
+      <TaskCard title={t("Daily Login Reward", "Günlük Giriş Ödülü")} desc={t("Sign in every day to earn +{v0} COIN.", "Her gün giriş yap, +{v0} COIN kazan.", { v0: DAILY_REWARD })}
         action={dailyDone ? t("Claimed ✓", "Alındı ✓") : t("Claim Reward", "Ödülü Al")} disabled={dailyDone}
         onClick={claimDaily} />
 
@@ -249,7 +249,7 @@ function TasksTab({ state, watchAd, claimDaily, notify }: {
         </div>
       </div>
 
-      <TaskCard title={t(`Watch Extra Ads (${adsDone}/${AD_TASKS})`, `Ekstra Reklam İzle (${adsDone}/${AD_TASKS})`)} desc={t(`+${AD_TASK_REWARD} COIN per ad. ${AD_TASKS} per day.`, `Her reklam için +${AD_TASK_REWARD} COIN. Günlük ${AD_TASKS} hak.`)}
+      <TaskCard title={t("Watch Extra Ads ({v0}/{v1})", "Ekstra Reklam İzle ({v0}/{v1})", { v0: adsDone, v1: AD_TASKS })} desc={t("+{v0} COIN per ad. {v1} per day.", "Her reklam için +{v0} COIN. Günlük {v1} hak.", { v0: AD_TASK_REWARD, v1: AD_TASKS })}
         action={adsDone >= AD_TASKS ? t("Completed ✓", "Tamamlandı ✓") : t("▶ Watch Ad", "▶ İzle")} disabled={adsDone >= AD_TASKS} gold
         onClick={watchAd} />
     </section>
@@ -287,7 +287,7 @@ function WalletTab({ balance, withdrawals, onWithdraw, notify }: {
     const a = Number(amount);
     if (WALLET_PAUSED) return;
     if (address.trim().length < 10) return notify(t("Enter a valid wallet address.", "Geçerli bir cüzdan adresi girin."));
-    if (!(a >= MIN_WITHDRAW)) return notify(t(`Minimum withdrawal is ${MIN_WITHDRAW} COIN.`, `Minimum çekim ${MIN_WITHDRAW} COIN.`));
+    if (!(a >= MIN_WITHDRAW)) return notify(t("Minimum withdrawal is {v0} COIN.", "Minimum çekim {v0} COIN.", { v0: MIN_WITHDRAW }));
     if (a > balance) return notify(t("Insufficient balance.", "Yetersiz bakiye."));
     onWithdraw(a, address.trim());
     setAmount(""); setAddress("");
@@ -315,7 +315,7 @@ function WalletTab({ balance, withdrawals, onWithdraw, notify }: {
         <div className="mt-3 h-3 overflow-hidden rounded-full bg-secondary">
           <div className="h-full rounded-full bg-primary glow-primary" style={{ width: `${pct}%` }} />
         </div>
-        <p className="mt-2 text-xs text-muted-foreground">{t(`${pct.toFixed(1)}% complete`, `%${pct.toFixed(1)} tamamlandı`)}</p>
+        <p className="mt-2 text-xs text-muted-foreground">{t("{v0}% complete", "%{v0} tamamlandı", { v0: pct.toFixed(1) })}</p>
       </div>
 
       {WALLET_PAUSED && <p role="status" className="rounded-3xl border border-accent bg-accent/10 p-4 text-sm font-medium text-accent">{t("The wallet is temporarily paused. Withdrawal requests are not accepted right now.", "Cüzdan geçici olarak duraklatıldı. Şu anda çekim talebi alınmıyor.")}</p>}
