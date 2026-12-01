@@ -34,7 +34,7 @@ export const Route = createFileRoute("/")({
   component: Index,
 });
 
-const COIN_USD = 12;
+const COIN_USD = 0.01;
 const USD_TRY = 34;
 type State = {
   balance: number; since: number; sessions: number[]; boosts: number;
