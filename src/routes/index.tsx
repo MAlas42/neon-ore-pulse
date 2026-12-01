@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
-import { MIN_WITHDRAW } from "@/lib/withdrawal";
+import { MIN_WITHDRAW, WALLET_PAUSED } from "@/lib/withdrawal";
 import { supabase } from "@/integrations/supabase/client";
 import { AD_TASK_REWARD, DAILY_REWARD } from "@/lib/rewards";
 import { BOOST, MINING_UNITS } from "@/lib/mining";
@@ -285,6 +285,7 @@ function WalletTab({ balance, withdrawals, onWithdraw, notify }: {
   const submit = (e: FormEvent) => {
     e.preventDefault();
     const a = Number(amount);
+    if (WALLET_PAUSED) return;
     if (address.trim().length < 10) return notify(t("Enter a valid wallet address.", "Geçerli bir cüzdan adresi girin."));
     if (!(a >= MIN_WITHDRAW)) return notify(t(`Minimum withdrawal is ${MIN_WITHDRAW} COIN.`, `Minimum çekim ${MIN_WITHDRAW} COIN.`));
     if (a > balance) return notify(t("Insufficient balance.", "Yetersiz bakiye."));
@@ -317,7 +318,9 @@ function WalletTab({ balance, withdrawals, onWithdraw, notify }: {
         <p className="mt-2 text-xs text-muted-foreground">{t(`${pct.toFixed(1)}% complete`, `%${pct.toFixed(1)} tamamlandı`)}</p>
       </div>
 
+      {WALLET_PAUSED && <p role="status" className="rounded-3xl border border-accent bg-accent/10 p-4 text-sm font-medium text-accent">{t("The wallet is temporarily paused. Withdrawal requests are not accepted right now.", "Cüzdan geçici olarak duraklatıldı. Şu anda çekim talebi alınmıyor.")}</p>}
       <form onSubmit={submit} className="space-y-3 rounded-3xl border border-border bg-card p-5">
+        <fieldset disabled={WALLET_PAUSED} className="min-w-0 space-y-3">
         <h3 className="font-bold">{t("Create Withdrawal Request", "Çekim Talebi Oluştur")}</h3>
         <label className="block text-sm">{t("Wallet Address", "Cüzdan Adresi")}
           <input value={address} onChange={(e) => setAddress(e.target.value)} placeholder="0x..."
@@ -331,6 +334,7 @@ function WalletTab({ balance, withdrawals, onWithdraw, notify }: {
           className="h-auto w-full whitespace-normal rounded-2xl bg-primary py-3 font-bold text-primary-foreground disabled:bg-secondary disabled:text-muted-foreground">
           {t("Create Withdrawal Request", "Çekim Talebi Oluştur")}
         </Button>
+        </fieldset>
       </form>
 
       {withdrawals.length > 0 && (

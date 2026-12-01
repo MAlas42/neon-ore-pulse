@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { BASE_SPEED, BOOST, COIN_PER_TH_SEC, MINING_UNITS, SESSION_MS } from "./mining";
 import { DAILY_REWARD, AD_TASK_REWARD } from "./rewards";
-import { MIN_WITHDRAW } from "./withdrawal";
+import { MIN_WITHDRAW, WALLET_PAUSED } from "./withdrawal";
 import { accountActionSchema, accountSchema, AD_TASKS, reviewSchema } from "./account-schema";
 import { z } from "zod";
 
@@ -10,6 +10,7 @@ export const changeAccount = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => accountActionSchema.parse(input))
   .handler(async ({ data, context }) => {
+    if (data.action === "withdraw" && WALLET_PAUSED) throw new Error("Wallet is paused.");
     // The user ID and every earning rule come from trusted code, never submitted account state.
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: account, error } = await supabaseAdmin.rpc("mining_account_action", {

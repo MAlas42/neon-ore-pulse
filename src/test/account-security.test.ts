@@ -94,4 +94,10 @@ describe("Server-controlled account boundary", () => {
     await expect(async () => changeAccount({ data: input })).rejects.toThrow();
     expect(harness.rpc).not.toHaveBeenCalled();
   });
+
+  it("refuses new withdrawals while the wallet is paused", async () => {
+    const input = { action: "withdraw", requestId, amount: 50000, address: "0x1234567890abcdef" };
+    await expect(changeAccount({ data: input })).rejects.toThrow();
+    expect(harness.rpc).not.toHaveBeenCalled();
+  });
 });
