@@ -1,6 +1,7 @@
 // UI translations keyed by the English text passed to t().
 export const TRANSLATIONS: Record<string, Record<string, string>> = {
  "ar": {
+  "Daily Limit Reached": "تم بلوغ الحد اليومي",
   "+{v0} COIN per ad. {v1} per day.": "+{v0} COIN لكل إعلان. {v1} يوميًا.",
   "24-Hour Mining": "تعدين 24 ساعة",
   "ALL UNITS ACTIVE": "جميع الوحدات نشطة",
@@ -106,6 +107,7 @@ export const TRANSLATIONS: Record<string, Record<string, string>> = {
   "▶ Watch Ad": "▶ شاهد إعلانًا"
  },
  "ru": {
+  "Daily Limit Reached": "Дневной лимит исчерпан",
   "+{v0} COIN per ad. {v1} per day.": "+{v0} COIN за рекламу. {v1} в день.",
   "24-Hour Mining": "24-часовой майнинг",
   "ALL UNITS ACTIVE": "ВСЕ ЮНИТЫ АКТИВНЫ",
@@ -211,6 +213,7 @@ export const TRANSLATIONS: Record<string, Record<string, string>> = {
   "▶ Watch Ad": "▶ Смотреть рекламу"
  },
  "de": {
+  "Daily Limit Reached": "Tageslimit erreicht",
   "+{v0} COIN per ad. {v1} per day.": "+{v0} COIN pro Werbung. {v1} pro Tag.",
   "24-Hour Mining": "24-Stunden-Mining",
   "ALL UNITS ACTIVE": "ALLE EINHEITEN AKTIV",
@@ -316,6 +319,7 @@ export const TRANSLATIONS: Record<string, Record<string, string>> = {
   "▶ Watch Ad": "▶ Werbung ansehen"
  },
  "es": {
+  "Daily Limit Reached": "Límite diario alcanzado",
   "+{v0} COIN per ad. {v1} per day.": "+{v0} COIN por anuncio. {v1} al día.",
   "24-Hour Mining": "Minería de 24 horas",
   "ALL UNITS ACTIVE": "TODAS LAS UNIDADES ACTIVAS",
@@ -421,6 +425,7 @@ export const TRANSLATIONS: Record<string, Record<string, string>> = {
   "▶ Watch Ad": "▶ Ver anuncio"
  },
  "hi": {
+  "Daily Limit Reached": "दैनिक सीमा पूरी",
   "+{v0} COIN per ad. {v1} per day.": "प्रति विज्ञापन +{v0} COIN। प्रतिदिन {v1}।",
   "24-Hour Mining": "24 घंटे की माइनिंग",
   "ALL UNITS ACTIVE": "सभी यूनिट सक्रिय",
@@ -526,6 +531,7 @@ export const TRANSLATIONS: Record<string, Record<string, string>> = {
   "▶ Watch Ad": "▶ विज्ञापन देखें"
  },
  "fr": {
+  "Daily Limit Reached": "Limite quotidienne atteinte",
   "+{v0} COIN per ad. {v1} per day.": "+{v0} COIN par pub. {v1} par jour.",
   "24-Hour Mining": "Minage 24 h",
   "ALL UNITS ACTIVE": "TOUTES LES UNITÉS ACTIVES",
@@ -631,6 +637,7 @@ export const TRANSLATIONS: Record<string, Record<string, string>> = {
   "▶ Watch Ad": "▶ Regarder une pub"
  },
  "zh": {
+  "Daily Limit Reached": "今日次数已用完",
   "+{v0} COIN per ad. {v1} per day.": "每个广告 +{v0} COIN。每天 {v1} 次。",
   "24-Hour Mining": "24 小时挖矿",
   "ALL UNITS ACTIVE": "所有单元已激活",

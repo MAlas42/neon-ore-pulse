@@ -10,7 +10,6 @@ import { changeAccount } from "@/lib/account.functions";
 import { AD_TASKS, type AccountAction } from "@/lib/account-schema";
 import { useAccountAuth } from "@/lib/auth-context";
 import { Button } from "@/components/ui/button";
-import { ActivityReview } from "@/components/activity-review";
 import { LanguageToggle, useLanguage } from "@/lib/language";
 import { watchRewardedAd } from "@/lib/monetag";
 
@@ -150,7 +149,6 @@ function Index() {
           if (result) notify(t("Withdrawal request received and sent for review.", "Çekim talebiniz alındı. İncelemeye gönderildi."));
         }} notify={notify} />}
       </fieldset>
-      {tab === "gorevler" && session && account && <div className="mt-6"><ActivityReview reviews={q.data?.reviews ?? []} /></div>}
     </div>
     <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card/95 backdrop-blur">
       <div className="mx-auto grid max-w-md grid-cols-3">
@@ -250,7 +248,7 @@ function TasksTab({ state, watchAd, claimDaily, notify }: {
       </div>
 
       <TaskCard title={t("Watch Extra Ads ({v0}/{v1})", "Ekstra Reklam İzle ({v0}/{v1})", { v0: adsDone, v1: AD_TASKS })} desc={t("+{v0} COIN per ad. {v1} per day.", "Her reklam için +{v0} COIN. Günlük {v1} hak.", { v0: AD_TASK_REWARD, v1: AD_TASKS })}
-        action={adsDone >= AD_TASKS ? t("Completed ✓", "Tamamlandı ✓") : t("▶ Watch Ad", "▶ İzle")} disabled={adsDone >= AD_TASKS} gold
+        action={adsDone >= AD_TASKS ? t("Daily Limit Reached", "Günlük Limit Doldu") : t("▶ Watch Ad", "▶ İzle")} disabled={adsDone >= AD_TASKS} gold
         onClick={watchAd} />
     </section>
   );

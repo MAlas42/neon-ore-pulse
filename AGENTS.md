@@ -37,8 +37,7 @@ use the editor.
 - Account state is authoritative in public.mining_accounts; the service-only atomic mining_account_action RPC receives rule constants from the shared libraries, so browser state cannot mint rewards and concurrent devices cannot double-claim.
 - Withdrawals are debited and inserted atomically by mining_account_action; authenticated clients cannot insert or update requests directly, and the owner-role-gated mark_withdrawal_paid RPC controls payment status.
 - Private account queries are keyed by authenticated user ID and cleared on identity changes; poll server snapshots without computing authoritative earnings in the browser to synchronize devices.
-- AI reviews run in authenticated server functions against persisted activity; results are advisory, rate-limited per account, and never change rewards or grant privileges.
 - Account security regression tests mock only the server-function transport and database client, keeping the real input validator and handler under test; validate actual settlement and database write blocking separately in a signed-in browser.
 - Ad rewards are granted only by the secret-checked Monetag postback at /api/public/monetag-postback (ymid = server ad ticket); browsers cannot submit finish_ad, because SDK promise results are forgeable.
-- UI text uses useLanguage().t(en, tr) from src/lib/language.tsx; English is the default and only the language choice is kept in browser storage.
+- UI text uses useLanguage().t(en, tr, vars?) from src/lib/language.tsx; other languages are looked up by the English text in src/lib/translations.ts (add every new string there), placeholders are {name}; only the language choice is kept in browser storage.
 - WALLET_PAUSED in src/lib/withdrawal.ts pauses withdrawals in both the wallet screen and the server action.
