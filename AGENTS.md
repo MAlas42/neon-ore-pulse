@@ -41,3 +41,5 @@ use the editor.
 - Ad rewards are granted only by the secret-checked Monetag postback at /api/public/monetag-postback (ymid = server ad ticket); browsers cannot submit finish_ad, because SDK promise results are forgeable.
 - UI text uses useLanguage().t(en, tr, vars?) from src/lib/language.tsx; other languages are looked up by the English text in src/lib/translations.ts (add every new string there), placeholders are {name}; only the language choice is kept in browser storage.
 - WALLET_PAUSED in src/lib/withdrawal.ts pauses withdrawals in both the wallet screen and the server action.
+- Telegram identities are linked by short-lived, single-use account codes confirmed only by the secret-checked bot webhook; referral attribution is first-touch and immutable, and ordinary clients can only read their own referrals.
+- Referral bonuses accrue from settled session/boost time, excluding task rewards and deposits; the account RPC atomically credits unpaid bonus ledger amounts on the inviter's next sync. Keep the mining-bonus trigger arguments aligned with the shared mining constants.

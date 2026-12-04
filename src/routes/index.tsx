@@ -12,6 +12,7 @@ import { useAccountAuth } from "@/lib/auth-context";
 import { Button } from "@/components/ui/button";
 import { LanguageToggle, useLanguage } from "@/lib/language";
 import { watchRewardedAd } from "@/lib/monetag";
+import { TelegramInvites } from "@/components/telegram-invites";
 
 type Tab = "kazim" | "gorevler" | "cuzdan";
 
@@ -227,7 +228,6 @@ function TasksTab({ state, watchAd, claimDaily, notify }: {
   const d = today();
   const dailyDone = state.lastDaily === d;
   const adsDone = state.adTasksDay === d ? state.adTasksDone : 0;
-  const invite = "https://neonmine.app/davet/NM7X42";
 
   return (
     <section className="space-y-4">
@@ -236,16 +236,7 @@ function TasksTab({ state, watchAd, claimDaily, notify }: {
         action={dailyDone ? t("Claimed ✓", "Alındı ✓") : t("Claim Reward", "Ödülü Al")} disabled={dailyDone}
         onClick={claimDaily} />
 
-      <div className="rounded-3xl border border-border bg-card p-5">
-        <h3 className="font-bold">{t("Invite a Friend", "Arkadaşını Davet Et")}</h3>
-        <p className="mt-1 text-sm text-muted-foreground">{t("Get a 10% mining bonus for every friend you invite.", "Davet ettiğin her arkadaş için %10 kazım bonusu.")}</p>
-        <div className="mt-3 grid grid-cols-[minmax(0,1fr)_auto] gap-2">
-          <input readOnly value={invite} aria-label={t("Invite link", "Davet linki")}
-            className="min-w-0 rounded-xl border border-input bg-secondary px-3 py-2 font-mono text-xs" />
-          <Button onClick={() => { void navigator.clipboard?.writeText(invite); notify(t("Invite link copied!", "Davet linki kopyalandı!")); }}
-            className="shrink-0 rounded-xl bg-primary px-4 text-sm font-bold text-primary-foreground">{t("Copy", "Kopyala")}</Button>
-        </div>
-      </div>
+      <TelegramInvites notify={notify} />
 
       <TaskCard title={t("Watch Extra Ads ({v0}/{v1})", "Ekstra Reklam İzle ({v0}/{v1})", { v0: adsDone, v1: AD_TASKS })} desc={t("+{v0} COIN per ad. {v1} per day.", "Her reklam için +{v0} COIN. Günlük {v1} hak.", { v0: AD_TASK_REWARD, v1: AD_TASKS })}
         action={adsDone >= AD_TASKS ? t("Daily Limit Reached", "Günlük Limit Doldu") : t("▶ Watch Ad", "▶ İzle")} disabled={adsDone >= AD_TASKS} gold

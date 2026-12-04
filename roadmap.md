@@ -13,5 +13,6 @@
 - [ ] Ad rewards wait on the Monetag postback secret and postback URL being set in Monetag (user declined the secret form).
 - [x] Multi-language: ar, ru, de, es, hi, fr, zh with a language menu.
 - [x] Remove the Account Activity Review section.
-- [ ] Telegram invite link + invited friends list (waits on bot username and bot token).
+- [x] Telegram invite link + invited friends list: verified bot connection, signed-in link creation, first-touch attribution, duplicate prevention and atomic 10% mining-only bonus settlement.
+- [ ] Register the Telegram webhook and verify a real bot Start/Connect event after deployment: current public endpoint still serves the previous version (404); requires publishing/deploying this version, then the user connecting their real Telegram account.
 - [ ] Ad counters: show "Daily Limit Reached" at 3/3; counts rise only after Monetag postback (waits on secret).

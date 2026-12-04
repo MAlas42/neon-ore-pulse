@@ -24,6 +24,7 @@ export type Database = {
           status: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -66,6 +67,7 @@ export type Database = {
           since: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           ad_id?: string | null
           ad_kind?: string | null
@@ -105,17 +107,18 @@ export type Database = {
       mining_activity: {
         Row: {
           action: string
-          after_state: Json
-          before_state: Json
+          after_state: NonNullable<Json>
+          before_state: NonNullable<Json>
           created_at: string
           id: string
           request_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           action: string
-          after_state: Json
-          before_state: Json
+          after_state: NonNullable<Json>
+          before_state: NonNullable<Json>
           created_at?: string
           id?: string
           request_id: string
@@ -123,8 +126,8 @@ export type Database = {
         }
         Update: {
           action?: string
-          after_state?: Json
-          before_state?: Json
+          after_state?: NonNullable<Json>
+          before_state?: NonNullable<Json>
           created_at?: string
           id?: string
           request_id?: string
@@ -147,6 +150,7 @@ export type Database = {
           email: string | null
           id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           display_name?: string | null
@@ -161,12 +165,116 @@ export type Database = {
         }
         Relationships: []
       }
+      telegram_identities: {
+        Row: {
+          created_at: string
+          telegram_id: number
+          user_id: string | null
+          username: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          telegram_id: number
+          user_id?: string | null
+          username?: string | null
+        }
+        Update: {
+          created_at?: string
+          telegram_id?: number
+          user_id?: string | null
+          username?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "telegram_identities_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      telegram_link_codes: {
+        Row: {
+          code: string
+          expires_at: string
+          used_at: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          code: string
+          expires_at?: string
+          used_at?: string | null
+          user_id: string
+        }
+        Update: {
+          code?: string
+          expires_at?: string
+          used_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "telegram_link_codes_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      telegram_referrals: {
+        Row: {
+          bonus_earned: number
+          bonus_paid: number
+          invitee_id: number
+          inviter_id: number
+          joined_at: string
+          username: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          bonus_earned?: number
+          bonus_paid?: number
+          invitee_id: number
+          inviter_id: number
+          joined_at?: string
+          username?: string | null
+        }
+        Update: {
+          bonus_earned?: number
+          bonus_paid?: number
+          invitee_id?: number
+          inviter_id?: number
+          joined_at?: string
+          username?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "telegram_referrals_invitee_id_fkey"
+            columns: ["invitee_id"]
+            isOneToOne: true
+            referencedRelation: "telegram_identities"
+            referencedColumns: ["telegram_id"]
+          },
+          {
+            foreignKeyName: "telegram_referrals_inviter_id_fkey"
+            columns: ["inviter_id"]
+            isOneToOne: false
+            referencedRelation: "telegram_identities"
+            referencedColumns: ["telegram_id"]
+          },
+        ]
+      }
       user_roles: {
         Row: {
           id: string
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
@@ -189,6 +297,7 @@ export type Database = {
           status: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           address: string
           amount: number
@@ -241,6 +350,15 @@ export type Database = {
           p_user: string
         }
         Returns: Json
+      }
+      telegram_bot_start: {
+        Args: {
+          p_code?: string
+          p_id: number
+          p_inviter?: number
+          p_username: string
+        }
+        Returns: string
       }
     }
     Enums: {

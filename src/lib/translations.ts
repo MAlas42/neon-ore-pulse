@@ -1,6 +1,14 @@
 // UI translations keyed by the English text passed to t().
 export const TRANSLATIONS: Record<string, Record<string, string>> = {
  "ar": {
+  "Copy failed. Please try again.": "فشل النسخ. حاول مجددًا.",
+  "Open Telegram": "افتح Telegram",
+  "Connect Telegram": "ربط Telegram",
+  "Telegram connection failed. Try again.": "فشل ربط Telegram. حاول مجددًا.",
+  "My Invited Friends": "أصدقائي المدعوون",
+  "Mining bonus earned": "مكافأة التعدين المكتسبة",
+  "No invited friends yet.": "لا يوجد أصدقاء مدعوون بعد.",
+  "Telegram ID": "معرّف Telegram",
   "Daily Limit Reached": "تم بلوغ الحد اليومي",
   "+{v0} COIN per ad. {v1} per day.": "+{v0} COIN لكل إعلان. {v1} يوميًا.",
   "24-Hour Mining": "تعدين 24 ساعة",
@@ -107,6 +115,14 @@ export const TRANSLATIONS: Record<string, Record<string, string>> = {
   "▶ Watch Ad": "▶ شاهد إعلانًا"
  },
  "ru": {
+  "Copy failed. Please try again.": "Не удалось скопировать. Повторите.",
+  "Open Telegram": "Открыть Telegram",
+  "Connect Telegram": "Подключить Telegram",
+  "Telegram connection failed. Try again.": "Не удалось подключить Telegram. Повторите.",
+  "My Invited Friends": "Приглашённые друзья",
+  "Mining bonus earned": "Полученный бонус майнинга",
+  "No invited friends yet.": "Пока нет приглашённых друзей.",
+  "Telegram ID": "ID Telegram",
   "Daily Limit Reached": "Дневной лимит исчерпан",
   "+{v0} COIN per ad. {v1} per day.": "+{v0} COIN за рекламу. {v1} в день.",
   "24-Hour Mining": "24-часовой майнинг",
@@ -213,6 +229,14 @@ export const TRANSLATIONS: Record<string, Record<string, string>> = {
   "▶ Watch Ad": "▶ Смотреть рекламу"
  },
  "de": {
+  "Copy failed. Please try again.": "Kopieren fehlgeschlagen. Bitte erneut versuchen.",
+  "Open Telegram": "Telegram öffnen",
+  "Connect Telegram": "Telegram verbinden",
+  "Telegram connection failed. Try again.": "Telegram-Verbindung fehlgeschlagen. Erneut versuchen.",
+  "My Invited Friends": "Meine eingeladenen Freunde",
+  "Mining bonus earned": "Verdienter Mining-Bonus",
+  "No invited friends yet.": "Noch keine eingeladenen Freunde.",
+  "Telegram ID": "Telegram-ID",
   "Daily Limit Reached": "Tageslimit erreicht",
   "+{v0} COIN per ad. {v1} per day.": "+{v0} COIN pro Werbung. {v1} pro Tag.",
   "24-Hour Mining": "24-Stunden-Mining",
@@ -319,6 +343,14 @@ export const TRANSLATIONS: Record<string, Record<string, string>> = {
   "▶ Watch Ad": "▶ Werbung ansehen"
  },
  "es": {
+  "Copy failed. Please try again.": "No se pudo copiar. Inténtalo de nuevo.",
+  "Open Telegram": "Abrir Telegram",
+  "Connect Telegram": "Conectar Telegram",
+  "Telegram connection failed. Try again.": "Error al conectar Telegram. Inténtalo de nuevo.",
+  "My Invited Friends": "Mis amigos invitados",
+  "Mining bonus earned": "Bono de minería ganado",
+  "No invited friends yet.": "Aún no hay amigos invitados.",
+  "Telegram ID": "ID de Telegram",
   "Daily Limit Reached": "Límite diario alcanzado",
   "+{v0} COIN per ad. {v1} per day.": "+{v0} COIN por anuncio. {v1} al día.",
   "24-Hour Mining": "Minería de 24 horas",
@@ -425,6 +457,14 @@ export const TRANSLATIONS: Record<string, Record<string, string>> = {
   "▶ Watch Ad": "▶ Ver anuncio"
  },
  "hi": {
+  "Copy failed. Please try again.": "कॉपी नहीं हो सका। पुनः प्रयास करें।",
+  "Open Telegram": "Telegram खोलें",
+  "Connect Telegram": "Telegram जोड़ें",
+  "Telegram connection failed. Try again.": "Telegram कनेक्शन विफल। पुनः प्रयास करें।",
+  "My Invited Friends": "मेरे आमंत्रित मित्र",
+  "Mining bonus earned": "अर्जित माइनिंग बोनस",
+  "No invited friends yet.": "अभी कोई आमंत्रित मित्र नहीं।",
+  "Telegram ID": "Telegram ID",
   "Daily Limit Reached": "दैनिक सीमा पूरी",
   "+{v0} COIN per ad. {v1} per day.": "प्रति विज्ञापन +{v0} COIN। प्रतिदिन {v1}।",
   "24-Hour Mining": "24 घंटे की माइनिंग",
@@ -531,6 +571,14 @@ export const TRANSLATIONS: Record<string, Record<string, string>> = {
   "▶ Watch Ad": "▶ विज्ञापन देखें"
  },
  "fr": {
+  "Copy failed. Please try again.": "Copie impossible. Réessayez.",
+  "Open Telegram": "Ouvrir Telegram",
+  "Connect Telegram": "Connecter Telegram",
+  "Telegram connection failed. Try again.": "Connexion Telegram échouée. Réessayez.",
+  "My Invited Friends": "Mes amis invités",
+  "Mining bonus earned": "Bonus de minage gagné",
+  "No invited friends yet.": "Aucun ami invité pour le moment.",
+  "Telegram ID": "Identifiant Telegram",
   "Daily Limit Reached": "Limite quotidienne atteinte",
   "+{v0} COIN per ad. {v1} per day.": "+{v0} COIN par pub. {v1} par jour.",
   "24-Hour Mining": "Minage 24 h",
@@ -637,6 +685,14 @@ export const TRANSLATIONS: Record<string, Record<string, string>> = {
   "▶ Watch Ad": "▶ Regarder une pub"
  },
  "zh": {
+  "Copy failed. Please try again.": "复制失败，请重试。",
+  "Open Telegram": "打开 Telegram",
+  "Connect Telegram": "连接 Telegram",
+  "Telegram connection failed. Try again.": "Telegram 连接失败，请重试。",
+  "My Invited Friends": "我邀请的好友",
+  "Mining bonus earned": "已获得的挖矿奖励",
+  "No invited friends yet.": "尚未邀请好友。",
+  "Telegram ID": "Telegram ID",
   "Daily Limit Reached": "今日次数已用完",
   "+{v0} COIN per ad. {v1} per day.": "每个广告 +{v0} COIN。每天 {v1} 次。",
   "24-Hour Mining": "24 小时挖矿",
