@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { useAccountAuth } from "@/lib/auth-context";
 import { useLanguage } from "@/lib/language";
 import { getTelegramReferrals, createTelegramLink } from "@/lib/telegram.functions";
-import { telegramInviteLink } from "@/lib/telegram";
+import { TELEGRAM_CHANNEL, telegramInviteLink } from "@/lib/telegram";
 
 export function TelegramInvites({ notify }: { notify: (message: string) => void }) {
   const { session } = useAccountAuth();
@@ -31,13 +31,14 @@ export function TelegramInvites({ notify }: { notify: (message: string) => void 
             try { await navigator.clipboard.writeText(link); notify(t("Invite link copied!", "Davet linki kopyalandı!")); }
             catch { notify(t("Copy failed. Please try again.", "Kopyalanamadı. Lütfen tekrar deneyin.")); }
           }}><Copy size={16} /></Button>
-        </div> : connectUrl ? <Button asChild className="mt-3 w-full"><a href={connectUrl} target="_blank" rel="noopener noreferrer"><ExternalLink />{t("Open Telegram", "Telegram'ı Aç")}</a></Button> :
+        </div> : connectUrl ? <Button asChild className="mt-3 w-full"><a href={connectUrl} target="_blank" rel="noopener noreferrer"><ExternalLink />{t("Connect Telegram", "Telegram'ı Bağla")}</a></Button> :
         <Button className="mt-3 w-full" disabled={busy || !session} onClick={async () => {
           setBusy(true);
           try { const r = await connect(); setConnectUrl(r.url); }
           catch { notify(t("Telegram connection failed. Try again.", "Telegram bağlanamadı. Tekrar deneyin.")); }
           finally { setBusy(false); }
         }}><ExternalLink />{t("Connect Telegram", "Telegram'ı Bağla")}</Button>}
+      <Button asChild className="mt-3 w-full"><a href={TELEGRAM_CHANNEL} target="_blank" rel="noopener noreferrer"><ExternalLink />{t("Open Telegram", "Telegram'ı Aç")}</a></Button>
     </div>
     <section className="border-t border-border pt-4">
       <h3 className="flex items-center gap-2 font-bold"><Users size={18} />{t("My Invited Friends", "Davet Edilen Arkadaşlarım")} <span className="text-primary">({invites.length})</span></h3>

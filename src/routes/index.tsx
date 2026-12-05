@@ -90,22 +90,35 @@ function Index() {
       const result = await change({ data: { ...input, requestId: crypto.randomUUID() } });
       qc.setQueryData(key, result);
       return result.account;
-    } catch { notify(t("Action failed. Check your limits and balance, then try again.", "İşlem tamamlanamadı. Haklarınızı ve bakiyenizi kontrol edip tekrar deneyin.")); return null; }
+    } catch (error) {
+      const code = error instanceof Error ? error.message : "";
+      const messages: Record<string, string> = {
+        ad_not_configured: t("Ad rewards are temporarily unavailable.", "Reklam ödülleri geçici olarak kullanılamıyor."),
+        ad_pending: t("Ad confirmation is pending. Your reward will appear once it is verified.", "Reklam onayı bekleniyor. Doğrulanınca ödülünüz görünecek."),
+        mining_required: t("Start mining before watching a boost ad.", "Hız reklamından önce kazımı başlatın."),
+        ad_limit: t("Daily Limit Reached", "Günlük Limit Doldu"),
+        daily_claimed: t("Claimed ✓", "Alındı ✓"), units_active: t("ALL UNITS ACTIVE", "TÜM BİRİMLER AKTİF"),
+      };
+      notify(messages[code] ?? t("Action failed. Check your limits and balance, then try again.", "İşlem tamamlanamadı. Haklarınızı ve bakiyenizi kontrol edip tekrar deneyin."));
+      return null;
+    }
     finally { actionLock.current = false; setPending(false); void qc.invalidateQueries({ queryKey: key }); }
   };
   const watchAd = async (kind: "begin_boost" | "begin_ad") => {
-    const before = q.data?.account;
     const started = await act({ action: kind });
     if (!started?.ad_id) return;
     setAdBusy(true);
     try {
       try { await watchRewardedAd(started.ad_id, kind); }
-      catch { notify(t("Ad was closed or failed. No reward was given.", "Reklam kapatıldı veya hata oluştu. Ödül verilmedi.")); return; }
+      catch {
+        await act({ action: "cancel_ad", ticket: started.ad_id });
+        notify(t("Ad was closed or failed. No reward was given.", "Reklam kapatıldı veya hata oluştu. Ödül verilmedi.")); return;
+      }
       // The reward is credited by Monetag's server confirmation; wait for it to appear.
-      for (let i = 0; i < 8; i++) {
+      for (let i = 0; i < 40; i++) {
         const latest = await change({ data: { action: "sync", requestId: crypto.randomUUID() } });
         qc.setQueryData(key, latest);
-        const done = kind === "begin_boost" ? latest.account.boosts > (before?.boosts ?? 0) : latest.account.ad_tasks_done > (before?.ad_tasks_done ?? 0);
+        const done = latest.account.ad_id !== started.ad_id && (kind === "begin_boost" ? latest.account.boosts > started.boosts : latest.account.ad_tasks_done > started.ad_tasks_done);
         if (done) { notify(kind === "begin_boost" ? t("Speed boosted! +{v0} TH/s", "Hız artırıldı! +{v0} TH/s", { v0: BOOST }) : t("Task complete: +{v0} COIN", "Görev tamamlandı: +{v0} COIN", { v0: AD_TASK_REWARD })); return; }
         await new Promise((resolve) => setTimeout(resolve, 1500));
       }
@@ -211,7 +224,7 @@ function MiningTab({ state, now, active, onStart, onStartAll, onBoost }: {
           <span className="text-xs text-muted-foreground">{t("Active boosts", "Aktif boost")}: {state.boosts}</span>
         </div>
         <p className="mb-4 text-sm text-muted-foreground">{t("Watch a short ad to boost your mining speed for this session.", "Kısa bir reklam izleyerek bu oturum boyunca kazım hızını artır.")}</p>
-        <Button onClick={onBoost}
+        <Button onClick={onBoost} disabled={active === 0}
           className="h-auto w-full whitespace-normal rounded-2xl border border-accent bg-accent/10 py-3 font-bold text-accent transition-transform active:scale-95">
           ▶ {t("Watch Ad (+{v0} TH/s Speed)", "Reklam İzle (+{v0} TH/s Hız Kazan)", { v0: BOOST })}
         </Button>

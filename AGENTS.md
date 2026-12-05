@@ -39,6 +39,8 @@ use the editor.
 - Private account queries are keyed by authenticated user ID and cleared on identity changes; poll server snapshots without computing authoritative earnings in the browser to synchronize devices.
 - Account security regression tests mock only the server-function transport and database client, keeping the real input validator and handler under test; validate actual settlement and database write blocking separately in a signed-in browser.
 - Ad rewards are granted only by the secret-checked Monetag postback at /api/public/monetag-postback (ymid = server ad ticket); browsers cannot submit finish_ad, because SDK promise results are forgeable.
+- Ad tickets last 15 minutes, have no simulated minimum duration, and can be cancelled without rewards; retry transient postback failures so confirmed rewards are not lost.
+- Every mining start settles prior earnings before resetting temporary boosts and invalidating pending boost tickets; expired sessions clear boosts so speed never carries into a new session.
 - UI text uses useLanguage().t(en, tr, vars?) from src/lib/language.tsx; other languages are looked up by the English text in src/lib/translations.ts (add every new string there), placeholders are {name}; only the language choice is kept in browser storage.
 - WALLET_PAUSED in src/lib/withdrawal.ts pauses withdrawals in both the wallet screen and the server action.
 - Telegram identities are linked by short-lived, single-use account codes confirmed only by the secret-checked bot webhook; referral attribution is first-touch and immutable, and ordinary clients can only read their own referrals.

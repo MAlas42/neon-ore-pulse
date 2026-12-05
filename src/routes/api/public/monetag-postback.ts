@@ -34,8 +34,15 @@ export const Route = createFileRoute("/api/public/monetag-postback")({
           p_units: MINING_UNITS, p_session_ms: SESSION_MS, p_base: BASE_SPEED, p_boost: BOOST, p_rate: COIN_PER_TH_SEC,
           p_daily: DAILY_REWARD, p_ad_reward: AD_TASK_REWARD, p_ad_limit: AD_TASKS, p_min_withdraw: MIN_WITHDRAW,
         });
-        // Expired or already-used tickets are final; acknowledge so Monetag stops retrying.
-        return new Response(error ? "ignored" : "ok");
+        if (error) {
+          console.error("Monetag settlement failed", { code: error.code, message: error.message });
+          // Invalid/expired tickets are final. Infrastructure failures must be retried, not silently lost.
+          const finalErrors = ["Invalid or incomplete ad", "Mining session ended", "Daily ad limit reached"];
+          return new Response(finalErrors.includes(error.message) ? "ignored" : "Retry", {
+            status: finalErrors.includes(error.message) ? 200 : 500,
+          });
+        }
+        return new Response("ok");
       },
     },
   },

@@ -11,6 +11,9 @@ export const changeAccount = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => accountActionSchema.parse(input))
   .handler(async ({ data, context }) => {
     if (data.action === "withdraw" && WALLET_PAUSED) throw new Error("Wallet is paused.");
+    if ((data.action === "begin_ad" || data.action === "begin_boost") && !process.env["MONETAG_POSTBACK_SECRET"]) {
+      throw new Error("ad_not_configured");
+    }
     // The user ID and every earning rule come from trusted code, never submitted account state.
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: account, error } = await supabaseAdmin.rpc("mining_account_action", {
@@ -22,7 +25,15 @@ export const changeAccount = createServerFn({ method: "POST" })
       ...(data.address === undefined ? {} : { p_address: data.address }),
       ...(data.ticket === undefined ? {} : { p_ticket: data.ticket }),
     });
-    if (error) throw new Error("İşlem tamamlanamadı. Haklarınızı ve bakiyenizi kontrol edip tekrar deneyin.");
+    if (error) {
+      console.error("Account action failed", { action: data.action, code: error.code, message: error.message });
+      const known: Record<string, string> = {
+        "Ad already pending": "ad_pending", "Start mining first": "mining_required",
+        "Daily ad limit reached": "ad_limit", "Daily reward already claimed": "daily_claimed",
+        "All units are active": "units_active",
+      };
+      throw new Error(known[error.message] ?? "account_action_failed");
+    }
     const withdrawals = await context.supabase.from("withdrawal_requests").select("amount,address,created_at,status,id").eq("user_id", context.userId).order("created_at", { ascending: false });
     if (withdrawals.error) throw new Error("Hesap bilgileri yüklenemedi.");
     return { account: accountSchema.parse(account), withdrawals: withdrawals.data };

@@ -10,11 +10,11 @@ export const accountSchema = z.object({
 export type Account = z.infer<typeof accountSchema>;
 export const accountActionSchema = z.object({
   // finish_ad is deliberately absent: only the verified Monetag postback can complete an ad.
-  action: z.enum(["sync", "start", "start_all", "daily", "begin_boost", "begin_ad", "withdraw"]),
+  action: z.enum(["sync", "start", "start_all", "daily", "begin_boost", "begin_ad", "cancel_ad", "withdraw"]),
   requestId: z.uuid(),
   amount: z.number().finite().nonnegative().optional(),
   address: z.string().max(300).optional(), ticket: z.uuid().optional(),
-}).strict();
+}).strict().refine((input) => input.action !== "cancel_ad" || !!input.ticket, { message: "Cancellation requires an ad ticket" });
 export type AccountAction = z.infer<typeof accountActionSchema>;
 export const reviewSchema = z.object({
   risk: z.enum(["low", "medium", "high", "insufficient_data"]),
