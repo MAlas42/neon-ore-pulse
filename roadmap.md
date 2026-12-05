@@ -1,4 +1,8 @@
 # Requested changes
+- [ ] Fix verified ad ticket timing, retry handling and persisted 5 COIN / 3-ad rewards.
+- [ ] Reset session boosts on new mining starts and session expiry; keep configured +5 TH/s boost.
+- [ ] Point the Open Telegram button directly to the official channel while preserving bot account linking.
+- [ ] Verify ad and mining rules in database tests and signed-in browser flows.
 - [x] Remove the numbered mining-unit grid without changing the 25-unit limit.
 - [x] Store account state centrally and settle earnings through trusted, atomic server operations.
 - [x] AI activity review removed at user request.
