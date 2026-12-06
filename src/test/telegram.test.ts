@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { REFERRAL_RATE, telegramInviteLink } from "@/lib/telegram";
+import { REFERRAL_RATE, TELEGRAM_CHANNEL, telegramInviteLink } from "@/lib/telegram";
 
 describe("Telegram invitations", () => {
+  it("opens the official channel without replacing the referral bot", () => {
+    expect(TELEGRAM_CHANNEL).toBe("https://t.me/NeonMiningOfficial");
+  });
   it("uses the actual bot and the inviter Telegram ID in the start payload", () => {
     expect(telegramInviteLink(123456789)).toBe("https://t.me/NeonMiningPro_bot?start=ref_123456789");
   });

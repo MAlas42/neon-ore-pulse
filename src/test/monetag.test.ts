@@ -9,6 +9,20 @@ describe("Rewarded ad result", () => {
     window.show_12372271 = async () => ({ reward_event_type: "valued", zone_id: 12372271 });
     await expect(watchRewardedAd(ticket, "begin_ad")).resolves.toBeUndefined();
   });
+  it("accepts SDK completion without a payload but does not grant any client reward", async () => {
+    window.show_12372271 = async () => undefined;
+    await expect(watchRewardedAd(ticket, "begin_ad")).resolves.toBeUndefined();
+  });
+  it("passes the server ticket and placement to the SDK", async () => {
+    let received: unknown;
+    window.show_12372271 = async (options) => { received = options; return undefined; };
+    await watchRewardedAd(ticket, "begin_ad");
+    expect(received).toEqual({ type: "end", ymid: ticket, requestVar: "begin_ad" });
+  });
+  it("rejects another zone", async () => {
+    window.show_12372271 = async () => ({ reward_event_type: "valued", zone_id: 999 });
+    await expect(watchRewardedAd(ticket, "begin_ad")).rejects.toThrow();
+  });
   it("gives no reward when the user closes the ad or it errors", async () => {
     window.show_12372271 = async () => { throw new Error("Rejected"); };
     await expect(watchRewardedAd(ticket, "begin_ad")).rejects.toThrow();

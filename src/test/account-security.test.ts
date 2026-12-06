@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const harness = vi.hoisted(() => ({
   rpc: vi.fn(),
@@ -42,6 +42,7 @@ const serverAccount = {
 };
 
 describe("Server-controlled account boundary", () => {
+  afterEach(() => vi.unstubAllEnvs());
   beforeEach(() => {
     harness.rpc.mockReset();
     harness.rpc.mockResolvedValue({ data: serverAccount, error: null });
@@ -93,6 +94,24 @@ describe("Server-controlled account boundary", () => {
     const input = { action: "finish_ad", requestId, ticket: requestId };
     await expect(async () => changeAccount({ data: input })).rejects.toThrow();
     expect(harness.rpc).not.toHaveBeenCalled();
+  });
+  it("does not create ad tickets when verified reward delivery is not configured", async () => {
+    vi.stubEnv("MONETAG_POSTBACK_SECRET", "");
+    await expect(changeAccount({ data: { action: "begin_ad", requestId } })).rejects.toThrow("ad_not_configured");
+    expect(harness.rpc).not.toHaveBeenCalled();
+  });
+  it("requires the exact ticket for cancellation", async () => {
+    await expect(async () => changeAccount({ data: { action: "cancel_ad", requestId } })).rejects.toThrow();
+    expect(harness.rpc).not.toHaveBeenCalled();
+    await changeAccount({ data: { action: "cancel_ad", requestId, ticket: requestId } });
+    expect(harness.rpc).toHaveBeenCalledWith("mining_account_action", expect.objectContaining({
+      p_user: harness.userId, p_action: "cancel_ad", p_ticket: requestId,
+    }));
+  });
+  it("preserves the daily ad limit error rather than hiding its cause", async () => {
+    vi.stubEnv("MONETAG_POSTBACK_SECRET", "test-only-configured");
+    harness.rpc.mockResolvedValue({ data: null, error: { code: "P0001", message: "Daily ad limit reached" } });
+    await expect(changeAccount({ data: { action: "begin_ad", requestId } })).rejects.toThrow("ad_limit");
   });
 
   it("refuses new withdrawals while the wallet is paused", async () => {

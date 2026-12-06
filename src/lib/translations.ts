@@ -1,6 +1,8 @@
 // UI translations keyed by the English text passed to t().
 export const TRANSLATIONS: Record<string, Record<string, string>> = {
  "ar": {
+  "Ad rewards are temporarily unavailable.": "مكافآت الإعلانات غير متاحة مؤقتًا.",
+  "Start mining before watching a boost ad.": "ابدأ التعدين قبل مشاهدة إعلان التعزيز.",
   "Copy failed. Please try again.": "فشل النسخ. حاول مجددًا.",
   "Open Telegram": "افتح Telegram",
   "Connect Telegram": "ربط Telegram",
@@ -115,6 +117,8 @@ export const TRANSLATIONS: Record<string, Record<string, string>> = {
   "▶ Watch Ad": "▶ شاهد إعلانًا"
  },
  "ru": {
+  "Ad rewards are temporarily unavailable.": "Награды за рекламу временно недоступны.",
+  "Start mining before watching a boost ad.": "Начните майнинг перед просмотром рекламы для ускорения.",
   "Copy failed. Please try again.": "Не удалось скопировать. Повторите.",
   "Open Telegram": "Открыть Telegram",
   "Connect Telegram": "Подключить Telegram",
@@ -229,6 +233,8 @@ export const TRANSLATIONS: Record<string, Record<string, string>> = {
   "▶ Watch Ad": "▶ Смотреть рекламу"
  },
  "de": {
+  "Ad rewards are temporarily unavailable.": "Werbebelohnungen sind vorübergehend nicht verfügbar.",
+  "Start mining before watching a boost ad.": "Starte das Mining, bevor du eine Boost-Werbung ansiehst.",
   "Copy failed. Please try again.": "Kopieren fehlgeschlagen. Bitte erneut versuchen.",
   "Open Telegram": "Telegram öffnen",
   "Connect Telegram": "Telegram verbinden",
@@ -343,6 +349,8 @@ export const TRANSLATIONS: Record<string, Record<string, string>> = {
   "▶ Watch Ad": "▶ Werbung ansehen"
  },
  "es": {
+  "Ad rewards are temporarily unavailable.": "Las recompensas por anuncios no están disponibles temporalmente.",
+  "Start mining before watching a boost ad.": "Inicia la minería antes de ver un anuncio de impulso.",
   "Copy failed. Please try again.": "No se pudo copiar. Inténtalo de nuevo.",
   "Open Telegram": "Abrir Telegram",
   "Connect Telegram": "Conectar Telegram",
@@ -457,6 +465,8 @@ export const TRANSLATIONS: Record<string, Record<string, string>> = {
   "▶ Watch Ad": "▶ Ver anuncio"
  },
  "hi": {
+  "Ad rewards are temporarily unavailable.": "विज्ञापन के इनाम अस्थायी रूप से उपलब्ध नहीं हैं।",
+  "Start mining before watching a boost ad.": "बूस्ट विज्ञापन देखने से पहले माइनिंग शुरू करें।",
   "Copy failed. Please try again.": "कॉपी नहीं हो सका। पुनः प्रयास करें।",
   "Open Telegram": "Telegram खोलें",
   "Connect Telegram": "Telegram जोड़ें",
@@ -571,6 +581,8 @@ export const TRANSLATIONS: Record<string, Record<string, string>> = {
   "▶ Watch Ad": "▶ विज्ञापन देखें"
  },
  "fr": {
+  "Ad rewards are temporarily unavailable.": "Les récompenses publicitaires sont temporairement indisponibles.",
+  "Start mining before watching a boost ad.": "Lancez le minage avant de regarder une pub de boost.",
   "Copy failed. Please try again.": "Copie impossible. Réessayez.",
   "Open Telegram": "Ouvrir Telegram",
   "Connect Telegram": "Connecter Telegram",
@@ -685,6 +697,8 @@ export const TRANSLATIONS: Record<string, Record<string, string>> = {
   "▶ Watch Ad": "▶ Regarder une pub"
  },
  "zh": {
+  "Ad rewards are temporarily unavailable.": "广告奖励暂时不可用。",
+  "Start mining before watching a boost ad.": "请先开始挖矿，再观看加速广告。",
   "Copy failed. Please try again.": "复制失败，请重试。",
   "Open Telegram": "打开 Telegram",
   "Connect Telegram": "连接 Telegram",
