@@ -13,7 +13,7 @@ export const changeAccount = createServerFn({ method: "POST" })
     if (data.action === "withdraw" && WALLET_PAUSED) throw new Error("Wallet is paused.");
   
     
-    // The user ID and every earning rule come from trusted code, never submitted account state.
+  
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: account, error } = await supabaseAdmin.rpc("mining_account_action", {
       p_user: context.userId, p_action: data.action, p_request: data.requestId,
