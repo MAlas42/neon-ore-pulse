@@ -114,15 +114,13 @@ function Index() {
         await act({ action: "cancel_ad", ticket: started.ad_id });
         notify(t("Ad was closed or failed. No reward was given.", "Reklam kapatıldı veya hata oluştu. Ödül verilmedi.")); return;
       }
-      // The reward is credited by Monetag's server confirmation; wait for it to appear.
-      for (let i = 0; i < 40; i++) {
-        const latest = await change({ data: { action: "sync", requestId: crypto.randomUUID() } });
-        qc.setQueryData(key, latest);
-        const done = latest.account.ad_id !== started.ad_id && (kind === "begin_boost" ? latest.account.boosts > started.boosts : latest.account.ad_tasks_done > started.ad_tasks_done);
-        if (done) { notify(kind === "begin_boost" ? t("Speed boosted! +{v0} TH/s", "Hız artırıldı! +{v0} TH/s", { v0: BOOST }) : t("Task complete: +{v0} COIN", "Görev tamamlandı: +{v0} COIN", { v0: AD_TASK_REWARD })); return; }
-        await new Promise((resolve) => setTimeout(resolve, 1500));
-      }
-      notify(t("Ad confirmation is pending. Your reward will appear once it is verified.", "Reklam onayı bekleniyor. Doğrulanınca ödülünüz görünecek."));
+    
+      const finished = await change({ data: { action: "finish_ad", ticket: started.ad_id, requestId: crypto.randomUUID() } });
+      qc.setQueryData(key, finished);
+      notify(kind === "begin_boost" ? t("Speed boosted! +{v0} TH/s", "Hız artırıldı! +{v0} TH/s", { v0: BOOST }) : t("Reward credited! +{v0} COIN", "Ödül eklendi! +{v0} COIN", { v0: AD_TASK_REWARD }), "ok");
+
+
+      
     } catch { notify(t("Could not check your reward. Refresh in a moment.", "Ödül kontrol edilemedi. Biraz sonra yenileyin.")); }
     finally { setAdBusy(false); }
   };
