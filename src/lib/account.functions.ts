@@ -11,9 +11,8 @@ export const changeAccount = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => accountActionSchema.parse(input))
   .handler(async ({ data, context }) => {
     if (data.action === "withdraw" && WALLET_PAUSED) throw new Error("Wallet is paused.");
-    if ((data.action === "begin_ad" || data.action === "begin_boost") && !process.env["MONETAG_POSTBACK_SECRET"]) {
-      throw new Error("ad_not_configured");
-    }
+  
+    
     // The user ID and every earning rule come from trusted code, never submitted account state.
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: account, error } = await supabaseAdmin.rpc("mining_account_action", {
